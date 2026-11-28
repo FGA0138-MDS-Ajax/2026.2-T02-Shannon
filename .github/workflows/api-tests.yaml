@@ -11,10 +11,19 @@ on:
       - ".github/workflows/api-tests.yaml"
   workflow_dispatch:
 
+# Um push novo na mesma branch cancela a execução anterior, ainda em andamento.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Os dois jobs rodam em paralelo. O banco é o Postgres do testcontainers, que
+# sobe sozinho no runner: não usamos `services: postgres`. O lint do Python fica
+# no lint.yaml.
 jobs:
   test:
     runs-on: ubuntu-latest
     name: Unit and Integration tests
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: apps/api
@@ -29,16 +38,48 @@ jobs:
           python-version: "3.13"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
 
       - name: Install dependencies
         run: uv sync --frozen
 
-      - name: Lint with ruff
-        run: uv run ruff check app/ tests/
-
-      - name: Run tests
+      - name: Run tests (sem E2E)
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
           JWT_SECRET_KEY: ci-only-secret-key-with-at-least-32-bytes
-        run: uv run pytest tests/ -v
+        run: uv run pytest tests/ -v -m "not e2e"
+
+  e2e:
+    runs-on: ubuntu-latest
+    name: E2E tests
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run E2E tests
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          JWT_SECRET_KEY: ci-only-secret-key-with-at-least-32-bytes
+        run: uv run pytest tests/ -v -m e2e

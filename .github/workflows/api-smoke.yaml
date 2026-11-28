@@ -1,0 +1,64 @@
+name: API Smoke
+
+# Smoke test: roda os fluxos E2E contra uma API já publicada, para validar o que
+# o CI não enxerga (HTTPS e borda da Vercel, variáveis reais, Neon, R2 e CORS).
+#
+# É manual de propósito: o projeto na Vercel não está conectado ao repositório e
+# a publicação é feita por `scripts/deploy.sh`. Não usa secrets; só a URL pública.
+# Regra: não promover um deploy para o oficial sem este workflow verde.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "URL da API publicada, sem barra final (ex.: https://api-teste.exemplo.app)"
+        required: true
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    name: Smoke test (${{ inputs.base_url }})
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Validate URL
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          case "$BASE_URL" in
+            https://*|http://localhost*|http://127.0.0.1*) ;;
+            *) echo "::error::base_url deve começar com https:// (veio: '$BASE_URL')"; exit 1 ;;
+          esac
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      # Valores de fachada: o código da API é importado pelos testes, mas nada
+      # disso é usado contra o deploy. Banco e storage são os do ambiente testado.
+      - name: Run E2E against the deployed API
+        env:
+          E2E_BASE_URL: ${{ inputs.base_url }}
+          DATABASE_URL: postgresql://smoke:smoke@localhost:5432/smoke
+          JWT_SECRET_KEY: smoke-only-placeholder-key-with-32-bytes
+        run: uv run pytest tests/e2e -v -m e2e

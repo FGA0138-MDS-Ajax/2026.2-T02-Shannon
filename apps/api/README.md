@@ -265,8 +265,27 @@ A suíte de testes utiliza **pytest** em conjunto com **testcontainers**, inicia
 Execute os testes com:
 
 ```bash
-uv run pytest
+uv run pytest                  # tudo
+uv run pytest -m "not e2e"     # só a suíte rápida (unitários e integração)
+uv run pytest -m e2e           # só os fluxos de ponta a ponta
 ```
+
+### Testes de ponta a ponta (E2E)
+
+Os fluxos em [`tests/e2e/`](tests/e2e) fazem o que uma pessoa faria no app, em sequência, usando só dados devolvidos pela própria API (o token vem do cadastro, os ids vêm das respostas). Não há factory nem acesso ao banco. Cada função de teste é um fluxo: cadastro até foto, grupo com dois usuários, isolamento entre usuários, matriz de 401 e ciclo de sessão. No CI eles rodam num job próprio (`E2E tests`), em paralelo com o resto.
+
+### Smoke test contra um deploy
+
+Os mesmos fluxos rodam contra uma API já publicada quando `E2E_BASE_URL` está definida. Nesse modo não sobe container nem toca em banco local: tudo vai pela rede (HTTPS, borda da Vercel, variáveis reais, Neon, R2 e CORS). Cada fluxo cria usuários novos com nome único (`ana_<id>`, `bia_<id>`); a API não tem rota para apagar conta, então esses usuários ficam no banco do ambiente testado. Ao receber `429` com `Retry-After`, o cliente espera e tenta de novo uma vez.
+
+```bash
+E2E_BASE_URL=https://<url-da-api> uv run pytest -m e2e
+```
+
+No GitHub, o mesmo teste está em **Actions → API Smoke → Run workflow**, informando a URL. Ele não usa secrets, só a URL pública.
+
+> [!IMPORTANT]
+> **Não promova um deploy para o oficial sem o smoke verde.** Rode o workflow contra o deploy de teste antes de cada promoção. Se falhar, o log mostra o passo e o corpo da resposta; as causas típicas são variável de ambiente faltando, migration não aplicada, CORS ou R2 mal configurados.
 
 ---
 
@@ -304,6 +323,7 @@ apps/api/
 │   └── main.py         # Ponto de entrada da aplicação FastAPI
 ├── tests/
 │   ├── conftest.py     # Fixtures de sessão e Testcontainers para PostgreSQL
+│   ├── e2e/            # Fluxos de ponta a ponta (CI e smoke contra um deploy)
 │   └── support/        # Utilitários de teste e conexão
 ├── .env.example        # Exemplo de variáveis de ambiente
 ├── Dockerfile          # Imagem Docker multi-stage otimizada com uv
