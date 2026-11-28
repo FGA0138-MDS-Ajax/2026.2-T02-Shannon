@@ -5,6 +5,7 @@ import Button from "@/components/button";
 import HabitActions from "@/components/habit-detail/habit-actions";
 import HabitCheckInsSection from "@/components/habit-detail/habit-check-ins-section";
 import HabitGoalSection from "@/components/habit-detail/habit-goal-section";
+import HabitStatsSection from "@/components/habit-detail/habit-stats-section";
 import HabitSummary from "@/components/habit-detail/habit-summary";
 import { BackButton, QueryState, Screen } from "@/components/ui";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -63,6 +64,8 @@ export default function HabitDetailScreen() {
           habit={habit}
           canChangeGoal={isAuthor && !isFinished}
         />
+        {/* As estatísticas da API são só de hábito pessoal (o de grupo dá 403) */}
+        {!habit.group && <HabitStatsSection habitId={habit.id} />}
         <HabitCheckInsSection habitId={habit.id} />
 
         {isAuthor && <HabitActions habit={habit} onFinished={handleFinished} />}
