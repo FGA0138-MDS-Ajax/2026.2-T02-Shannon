@@ -3,6 +3,7 @@ from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
 
 from app.auth.router import auth_router
 from app.checkins.router import check_ins_router
@@ -16,6 +17,12 @@ from app.group.router import group_router
 from app.group.stats import stats_router
 from app.habits.router import habit_router
 from app.photos.router import photos_router
+from app.rate_limit import (
+  AccountRateLimitedError,
+  limiter,
+  rate_limit_exceeded_handler,
+  warn_about_unsafe_setup,
+)
 from app.statistics.router import statistics_router
 
 
@@ -46,11 +53,20 @@ def cors_options(cfg: Settings) -> dict[str, Any]:
     "allow_credentials": False,
     "allow_methods": ["GET", "POST", "PUT", "PATCH", "DELETE"],
     "allow_headers": ["Authorization", "Content-Type"],
+    # O navegador só deixa o JS ler cabeçalhos fora da lista básica se o
+    # servidor liberar; o 429 manda o `Retry-After`.
+    "expose_headers": ["Retry-After"],
     "max_age": 600,
   }
 
 
 app = FastAPI(lifespan=lifespan, **docs_urls(settings))
+
+# Rate limit (SEC-2a). As respostas dos handlers passam pelo CORS abaixo.
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+app.add_exception_handler(AccountRateLimitedError, rate_limit_exceeded_handler)
+warn_about_unsafe_setup(settings)
 
 # Middlewares
 
