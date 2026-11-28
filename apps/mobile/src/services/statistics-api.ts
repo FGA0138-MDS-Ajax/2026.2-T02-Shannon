@@ -1,6 +1,7 @@
 import { request, toQueryString } from "@/services/api";
 import { habitKeys } from "@/services/habits-api";
 import type {
+  HabitStatistics,
   StatisticsMode,
   StatisticsParams,
   UserStatistics,
@@ -16,6 +17,8 @@ const HABITS_CHECK_INS = "/habits/check-ins";
 export const statisticsKeys = {
   user: (mode: StatisticsMode, days: number) =>
     [USER_STATISTICS, mode, days] as const,
+  habit: (habitId: string, days: number) =>
+    [`${USER_STATISTICS}/habits/${habitId}`, days] as const,
   // Histórico de check-ins de vários hábitos, buscado de uma vez
   habitsCheckIns: (habitIds: string[]) =>
     [HABITS_CHECK_INS, ...habitIds] as const,
@@ -39,5 +42,15 @@ export function getUserStatistics({
 }: StatisticsParams = {}): Promise<UserStatistics> {
   return request<UserStatistics>(
     `${USER_STATISTICS}${toQueryString({ mode, days })}`,
+  );
+}
+
+/** Números de um hábito pessoal. Em hábito de grupo a API responde 403. */
+export function getHabitStatistics(
+  habitId: string,
+  { mode, days }: StatisticsParams = {},
+): Promise<HabitStatistics> {
+  return request<HabitStatistics>(
+    `${USER_STATISTICS}/habits/${habitId}${toQueryString({ mode, days })}`,
   );
 }

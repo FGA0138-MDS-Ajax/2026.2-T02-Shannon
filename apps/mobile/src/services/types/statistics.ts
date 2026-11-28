@@ -1,4 +1,4 @@
-import type { HabitProgress } from "@/services/types/habits";
+import type { HabitProgress, HabitStatus } from "@/services/types/habits";
 
 export type StatisticsMode = "calendar" | "rolling";
 
@@ -32,6 +32,13 @@ export interface SeriesPoint {
   count: number;
 }
 
+// Um ponto por dia da janela, em ordem e com os dias zerados
+export interface Series {
+  start: string;
+  end: string;
+  points: SeriesPoint[];
+}
+
 export interface UserStatistics {
   reference_date: string;
   timezone: string;
@@ -43,5 +50,19 @@ export interface UserStatistics {
   activity_streak: { current: number; best: number };
   at_risk: { count: number; habit_ids: string[] };
   habit_progress: HabitStatisticsItem[];
-  series: { start: string; end: string; points: SeriesPoint[] };
+  series: Series;
+}
+
+// GET /user/statistics/habits/{id}: só hábito pessoal (o de grupo dá 403).
+// `check_ins` e `series` contam check-ins; `progress` é `null` sem meta.
+export interface HabitStatistics {
+  reference_date: string;
+  timezone: string;
+  mode: StatisticsMode;
+  habit_id: string;
+  name: string;
+  habit_status: HabitStatus;
+  check_ins: CheckInsSummary;
+  series: Series;
+  progress: HabitStatisticsItem | null;
 }

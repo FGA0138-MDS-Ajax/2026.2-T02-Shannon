@@ -1,5 +1,8 @@
 import { API_URL } from "@/services/api";
-import { getUserStatistics } from "@/services/statistics-api";
+import {
+  getHabitStatistics,
+  getUserStatistics,
+} from "@/services/statistics-api";
 import type { StatisticsParams } from "@/services/types/statistics";
 
 jest.mock("expo-secure-store", () => ({
@@ -53,5 +56,19 @@ describe("getUserStatistics", () => {
 
     const [, init] = mockFetch.mock.calls[0];
     expect(init.headers.Authorization).toBe("Bearer acc");
+  });
+});
+
+describe("getHabitStatistics", () => {
+  it("asks for one habit with the chosen window", async () => {
+    await getHabitStatistics("h1", { days: 90 });
+
+    expect(requestedUrl()).toBe("/user/statistics/habits/h1?days=90");
+  });
+
+  it("uses the API defaults when no filter is given", async () => {
+    await getHabitStatistics("h1");
+
+    expect(requestedUrl()).toBe("/user/statistics/habits/h1");
   });
 });
