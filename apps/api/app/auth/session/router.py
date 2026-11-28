@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
 
 from app.auth import service
 from app.auth.dependencies import get_current_user
@@ -19,6 +19,7 @@ from app.auth.session.responses import (
   RESPONSES_UPDATE_ACCOUNT,
 )
 from app.database import SessionDep
+from app.rate_limit import limit_from, limiter, user_key
 
 session_router = APIRouter(prefix="/session", tags=["session"])
 
@@ -95,7 +96,9 @@ def update_me(
   ),
   responses=RESPONSES_CHANGE_PASSWORD,
 )
+@limiter.limit(limit_from("RATE_LIMIT_PASSWORD"), key_func=user_key)
 def change_password(
+  request: Request,
   data: PasswordChange,
   db: SessionDep,
   current_user: Annotated[User, Depends(get_current_user)],

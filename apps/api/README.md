@@ -123,6 +123,28 @@ Além das variáveis de autenticação e do R2 (ver `.env.example`), produção 
 
 ---
 
+## 🚦 Rate limit
+
+As rotas sensíveis respondem **429** com `{"detail": "Muitas tentativas. Tente novamente em N segundos."}` e o cabeçalho `Retry-After` quando um cliente passa do limite (`app/rate_limit.py`, biblioteca [slowapi](https://slowapi.readthedocs.io/)).
+
+| Rota | Conta por | Variável | Padrão |
+|---|---|---|---|
+| `POST /auth/login` (só senha errada conta; login certo zera) | conta (`login`) | `RATE_LIMIT_LOGIN_ACCOUNT` | `5/minute;20/hour` |
+| `POST /auth/login` | IP | `RATE_LIMIT_LOGIN_IP` | `60/minute;600/hour` |
+| `POST /auth/signup` | IP | `RATE_LIMIT_SIGNUP` | `30/minute;200/hour` |
+| `POST /auth/refresh` | IP | `RATE_LIMIT_REFRESH` | `120/minute` |
+| `PUT /auth/session/me/password` | usuário | `RATE_LIMIT_PASSWORD` | `5/15minutes` |
+| `PUT /check-ins/{id}/photo` | usuário | `RATE_LIMIT_PHOTO` | `10/minute` |
+| `POST /groups/join` e `GET /groups/invite/{code}` | usuário | `RATE_LIMIT_GROUP_INVITE` | `10/minute` |
+
+- **IP**: primeiro valor do `X-Forwarded-For`, que a Vercel sobrescreve (o cliente não consegue falsificar). Vários aparelhos na mesma rede (Wi-Fi da faculdade, 4G) dividem o mesmo IP, por isso esses limites são folgados e a proteção forte do login é **por conta**.
+- **Usuário**: o `sub` do access token (com assinatura conferida), então pessoas na mesma rede não se bloqueiam.
+- **Contador** (`RATE_LIMIT_STORAGE_URI`): `memory://` localmente e na CI. Em produção use o Redis do Upstash (`rediss://...`, issue SEC-2b); com `memory://` cada instância da Vercel conta separado e a API registra um aviso no log. Se o Redis cair, a API continua respondendo e passa a contar na memória.
+- **Ajustes**: mude a variável do limite e faça um novo deploy. `RATE_LIMIT_ENABLED=false` desliga tudo (só em emergência; lembre de religar). Um limite em formato inválido impede a API de iniciar.
+- **Testes**: a suíte roda com o limite desligado (fixture `disable_rate_limit`); os testes de rate limit usam a fixture `rate_limit`. `tests/rate_limit/test_rate_limit_redis.py` sobe um Redis descartável (Docker).
+
+---
+
 ## 📦 Instalação das Dependências
 
 Utilize o `uv` para criar o ambiente virtual e sincronizar todas as dependências do projeto:
