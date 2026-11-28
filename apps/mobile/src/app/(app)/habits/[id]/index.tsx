@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet } from "react-native";
 import useSWR, { useSWRConfig } from "swr";
 import Button from "@/components/button";
 import HabitActions from "@/components/habit-detail/habit-actions";
+import HabitCalendarSection from "@/components/habit-detail/habit-calendar-section";
 import HabitCheckInsSection from "@/components/habit-detail/habit-check-ins-section";
 import HabitGoalSection from "@/components/habit-detail/habit-goal-section";
 import HabitStatsSection from "@/components/habit-detail/habit-stats-section";
@@ -66,6 +67,13 @@ export default function HabitDetailScreen() {
         />
         {/* As estatísticas da API são só de hábito pessoal (o de grupo dá 403) */}
         {!habit.group && <HabitStatsSection habitId={habit.id} />}
+        {/* Sem meta o calendário não existe (404); a seção da meta já convida */}
+        {!habit.group && habit.goal && (
+          <HabitCalendarSection
+            habitId={habit.id}
+            canChangeGoal={isAuthor && !isFinished}
+          />
+        )}
         <HabitCheckInsSection habitId={habit.id} />
 
         {isAuthor && <HabitActions habit={habit} onFinished={handleFinished} />}

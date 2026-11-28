@@ -1,5 +1,6 @@
 import { API_URL } from "@/services/api";
 import {
+  getHabitCalendar,
   getHabitStatistics,
   getUserStatistics,
 } from "@/services/statistics-api";
@@ -70,5 +71,21 @@ describe("getHabitStatistics", () => {
     await getHabitStatistics("h1");
 
     expect(requestedUrl()).toBe("/user/statistics/habits/h1");
+  });
+});
+
+describe("getHabitCalendar", () => {
+  it("lets the API pick the current month when none is given", async () => {
+    await getHabitCalendar("h1");
+
+    expect(requestedUrl()).toBe("/user/statistics/habits/h1/calendar");
+  });
+
+  it("asks for the chosen month", async () => {
+    await getHabitCalendar("h1", "2026-10");
+
+    expect(requestedUrl()).toBe(
+      "/user/statistics/habits/h1/calendar?month=2026-10",
+    );
   });
 });

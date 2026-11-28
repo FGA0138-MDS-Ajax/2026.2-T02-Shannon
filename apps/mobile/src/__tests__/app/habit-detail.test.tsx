@@ -8,7 +8,10 @@ import type {
   Habit,
   HabitProgress,
 } from "@/services/types/habits";
-import type { HabitStatistics } from "@/services/types/statistics";
+import type {
+  HabitCalendar,
+  HabitStatistics,
+} from "@/services/types/statistics";
 
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
@@ -72,6 +75,16 @@ function makeProgress(): HabitProgress {
   };
 }
 
+function makeCalendar(): HabitCalendar {
+  return {
+    habit_id: "habit-1",
+    month: "2026-11",
+    period: "week",
+    target_count: 3,
+    days: [{ date: "2026-11-01", state: "none" }],
+  };
+}
+
 function makeStats(): HabitStatistics {
   return {
     reference_date: "2026-11-05",
@@ -106,6 +119,8 @@ beforeEach(() => {
     if (path === "/habits/habit-1") return makeHabit();
     if (path === "/habits/habit-1/check-ins") return [] as CheckIn[];
     if (path === "/goals/habits/habit-1/progress") return makeProgress();
+    if (path.startsWith("/user/statistics/habits/habit-1/calendar"))
+      return makeCalendar();
     if (path.startsWith("/user/statistics/habits/habit-1")) return makeStats();
     throw new Error(`Unexpected request: ${path}`);
   });
@@ -211,5 +226,12 @@ describe("HabitDetailScreen", () => {
     expect(mockRequest).not.toHaveBeenCalledWith(
       expect.stringContaining("/user/statistics/habits/"),
     );
+  });
+
+  it("shows the calendar for a habit with a goal", async () => {
+    const screen = await renderScreen();
+
+    expect(await screen.findByText("Calendário")).toBeTruthy();
+    expect(screen.getByText("Novembro de 2026")).toBeTruthy();
   });
 });
