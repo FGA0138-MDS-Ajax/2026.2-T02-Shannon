@@ -1,6 +1,7 @@
 import { request, toQueryString } from "@/services/api";
 import { habitKeys } from "@/services/habits-api";
 import type {
+  HabitCalendar,
   HabitStatistics,
   StatisticsMode,
   StatisticsParams,
@@ -19,6 +20,9 @@ export const statisticsKeys = {
     [USER_STATISTICS, mode, days] as const,
   habit: (habitId: string, days: number) =>
     [`${USER_STATISTICS}/habits/${habitId}`, days] as const,
+  // `null` = o mês de hoje, que só a API sabe qual é (fuso de São Paulo)
+  calendar: (habitId: string, month: string | null) =>
+    [`${USER_STATISTICS}/habits/${habitId}/calendar`, month] as const,
   // Histórico de check-ins de vários hábitos, buscado de uma vez
   habitsCheckIns: (habitIds: string[]) =>
     [HABITS_CHECK_INS, ...habitIds] as const,
@@ -52,5 +56,18 @@ export function getHabitStatistics(
 ): Promise<HabitStatistics> {
   return request<HabitStatistics>(
     `${USER_STATISTICS}/habits/${habitId}${toQueryString({ mode, days })}`,
+  );
+}
+
+/**
+ * Calendário de um mês (`"AAAA-MM"`). Sem `month`, a API usa o mês de hoje em
+ * São Paulo. Hábito sem meta responde 404 `Este hábito ainda não tem meta.`.
+ */
+export function getHabitCalendar(
+  habitId: string,
+  month?: string,
+): Promise<HabitCalendar> {
+  return request<HabitCalendar>(
+    `${USER_STATISTICS}/habits/${habitId}/calendar${toQueryString({ month })}`,
   );
 }

@@ -1,4 +1,8 @@
-import type { HabitProgress, HabitStatus } from "@/services/types/habits";
+import type {
+  GoalPeriod,
+  HabitProgress,
+  HabitStatus,
+} from "@/services/types/habits";
 
 export type StatisticsMode = "calendar" | "rolling";
 
@@ -65,4 +69,21 @@ export interface HabitStatistics {
   check_ins: CheckInsSummary;
   series: Series;
   progress: HabitStatisticsItem | null;
+}
+
+// `outside`: antes da meta, depois do encerramento ou no futuro
+export type CalendarDayState = "completed" | "partial" | "none" | "outside";
+
+export interface CalendarDay {
+  date: string;
+  state: CalendarDayState;
+}
+
+// GET /user/statistics/habits/{id}/calendar: um item por dia do mês
+export interface HabitCalendar {
+  habit_id: string;
+  month: string;
+  period: GoalPeriod;
+  target_count: number;
+  days: CalendarDay[];
 }
