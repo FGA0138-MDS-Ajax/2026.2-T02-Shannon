@@ -287,3 +287,59 @@ def listar_grupos(api: Client, usuario: Usuario) -> list[dict[str, Any]]:
 def detalhe_grupo(api: Client, usuario: Usuario, group_id: str) -> dict[str, Any]:
   """`GET /groups/{id}`: o grupo, para quem é membro."""
   return _checar(api.get(f"/groups/{group_id}", headers=usuario.headers), 200).json()
+
+
+def criar_habito_do_grupo(
+  api: Client,
+  usuario: Usuario,
+  group_id: str,
+  nome: str = "Correr junto",
+  categoria: str = "corrida",
+  meta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+  """`POST /groups/{id}/habits`. A meta é obrigatória; sem `meta`, nasce diária."""
+  return _checar(
+    api.post(
+      f"/groups/{group_id}/habits",
+      headers=usuario.headers,
+      json={"name": nome, "category": categoria, "goal": meta or META_DIARIA},
+    ),
+    201,
+  ).json()
+
+
+def listar_habitos_do_grupo(
+  api: Client, usuario: Usuario, group_id: str
+) -> list[dict[str, Any]]:
+  """`GET /groups/{id}/habits`: os hábitos do grupo, para quem é membro."""
+  return _checar(
+    api.get(f"/groups/{group_id}/habits", headers=usuario.headers), 200
+  ).json()
+
+
+def previa_do_grupo(api: Client, usuario: Usuario, codigo: str) -> dict[str, Any]:
+  """`GET /groups/invite/{code}`: nome e nº de membros, antes de entrar."""
+  return _checar(
+    api.get(f"/groups/invite/{codigo}", headers=usuario.headers), 200
+  ).json()
+
+
+def entrar_no_grupo(api: Client, usuario: Usuario, codigo: str) -> dict[str, Any]:
+  """`POST /groups/join` com o código de convite. Responde 201 com o grupo."""
+  return _checar(
+    api.post("/groups/join", headers=usuario.headers, json={"code": codigo}), 201
+  ).json()
+
+
+def feed_do_grupo(api: Client, usuario: Usuario, group_id: str) -> dict[str, Any]:
+  """`GET /groups/{id}/check-ins`: o feed, do check-in mais novo ao mais antigo."""
+  return _checar(
+    api.get(f"/groups/{group_id}/check-ins", headers=usuario.headers), 200
+  ).json()
+
+
+def ranking_do_grupo(api: Client, usuario: Usuario, group_id: str) -> dict[str, Any]:
+  """`GET /groups/{id}/ranking`: posição e pontuação de cada membro."""
+  return _checar(
+    api.get(f"/groups/{group_id}/ranking", headers=usuario.headers), 200
+  ).json()
