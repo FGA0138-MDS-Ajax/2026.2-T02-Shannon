@@ -84,6 +84,72 @@ def test_usuario_nao_acessa_dados_de_outro(api):
   assert passos.detalhe_grupo(api, ana, group_id)["members_count"] == 1
 
 
+def test_usuario_nao_mexe_em_metas_historico_nem_grupo_de_outro(api):
+  # Ana monta um hábito pessoal, um grupo e um hábito desse grupo, com check-in.
+  ana = passos.cadastrar(api, "ana")
+  habit_id = passos.criar_habito(api, ana, "Correr")["id"]
+  check_in_id = passos.fazer_checkin(api, ana, [habit_id])["id"]
+  passos.enviar_foto(api, ana, check_in_id)
+  meta_da_ana = passos.detalhe_habito(api, ana, habit_id)["goal"]
+  grupo = passos.criar_grupo(api, ana, "Grupo da Ana")
+  group_id = grupo["id"]
+  habito_do_grupo = passos.criar_habito_do_grupo(api, ana, group_id)["id"]
+
+  # Bia, de fora, tenta usar ids que só a Ana conhece.
+  bia = passos.cadastrar(api, "bia")
+  h = bia.headers
+
+  # Metas: trocar e ler o progresso.
+  _recusada(
+    api.put(f"/goals/habits/{habit_id}/goal", headers=h, json=passos.META_SEMANAL),
+    "PUT /goals/habits/{id}/goal",
+  )
+  _recusada(
+    api.get(f"/goals/habits/{habit_id}/progress", headers=h),
+    "GET /goals/habits/{id}/progress",
+  )
+
+  # Histórico do hábito e check-in em hábito alheio (pessoal e de grupo).
+  _recusada(
+    api.get(f"/habits/{habit_id}/check-ins", headers=h), "GET /habits/{id}/check-ins"
+  )
+  for alvo in (habit_id, habito_do_grupo):
+    _recusada(
+      api.post("/check-ins", headers=h, json={"title": "Intruso", "habit_ids": [alvo]}),
+      "POST /check-ins em hábito alheio",
+    )
+  _recusada(
+    api.get(f"/habits/{habito_do_grupo}", headers=h), "GET /habits/{id} do grupo"
+  )
+
+  # Foto: remover a foto do check-in da Ana.
+  _recusada(
+    api.delete(f"/check-ins/{check_in_id}/photo", headers=h),
+    "DELETE /check-ins/{id}/photo",
+  )
+
+  # Grupo: detalhe, hábitos e criação de hábito por quem não é membro.
+  _recusada(api.get(f"/groups/{group_id}", headers=h), "GET /groups/{id}")
+  _recusada(api.get(f"/groups/{group_id}/habits", headers=h), "GET /groups/{id}/habits")
+  _recusada(
+    api.post(
+      f"/groups/{group_id}/habits",
+      headers=h,
+      json={"name": "Intruso", "category": "corrida", "goal": passos.META_DIARIA},
+    ),
+    "POST /groups/{id}/habits",
+  )
+
+  # Nada da Ana mudou.
+  assert passos.detalhe_habito(api, ana, habit_id)["goal"] == meta_da_ana
+  assert len(passos.checkins_do_habito(api, ana, habit_id)) == 1
+  assert passos.detalhe_checkin(api, ana, check_in_id)["photo"] is not None
+  assert [x["id"] for x in passos.listar_habitos_do_grupo(api, ana, group_id)] == [
+    habito_do_grupo
+  ]
+  assert passos.feed_do_grupo(api, ana, group_id)["items"] == []
+
+
 # Uma rota de cada módulo. `{habit_id}` é preenchido com o hábito real da Ana:
 # com um id inventado, o caso "access válido" daria 404 em vez de 200.
 ROTAS = {

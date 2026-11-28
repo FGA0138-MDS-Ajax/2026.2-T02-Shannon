@@ -14,6 +14,9 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
@@ -36,7 +39,7 @@ jobs:
           BASE_URL: ${{ inputs.base_url }}
         run: |
           case "$BASE_URL" in
-            https://*|http://localhost*|http://127.0.0.1*) ;;
+            https://*|http://localhost:*|http://localhost/*|http://127.0.0.1:*|http://127.0.0.1/*) ;;
             *) echo "::error::base_url deve começar com https:// (veio: '$BASE_URL')"; exit 1 ;;
           esac
 

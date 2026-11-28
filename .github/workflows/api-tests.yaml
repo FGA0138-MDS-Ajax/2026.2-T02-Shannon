@@ -11,10 +11,14 @@ on:
       - ".github/workflows/api-tests.yaml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # Um push novo na mesma branch cancela a execução anterior, ainda em andamento.
+# Em developer e main não cancela: cada commit mantém o seu resultado.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/developer' && github.ref != 'refs/heads/main' }}
 
 # Os dois jobs rodam em paralelo. O banco é o Postgres do testcontainers, que
 # sobe sozinho no runner: não usamos `services: postgres`. O lint do Python fica
