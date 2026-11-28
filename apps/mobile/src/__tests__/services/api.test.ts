@@ -226,6 +226,58 @@ describe("request: refresh on 401", () => {
     expect(handlers.onAuthFailure).not.toHaveBeenCalled();
   });
 
+  it("should keep the session when the refresh is rate limited", async () => {
+    await saveTokens(oldTokens);
+    const tooMany = "Muitas tentativas. Tente novamente em 30 segundos.";
+    mockFetch
+      .mockResolvedValueOnce(makeResponse({ detail: "expired" }, 401))
+      .mockResolvedValueOnce(makeResponse({ detail: tooMany }, 429));
+
+    await expect(request("/habits")).rejects.toMatchObject({
+      status: 429,
+      message: tooMany,
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(await getTokens()).toEqual(oldTokens);
+    expect(handlers.onAuthFailure).not.toHaveBeenCalled();
+    expect(handlers.onTokensRefreshed).not.toHaveBeenCalled();
+  });
+
+  it("should share one rate limited refresh between requests", async () => {
+    await saveTokens(oldTokens);
+    mockFetch.mockImplementation(async (url: string) =>
+      String(url).endsWith("/auth/refresh")
+        ? makeResponse({ detail: "Muitas tentativas." }, 429)
+        : makeResponse({ detail: "expired" }, 401),
+    );
+
+    const results = await Promise.allSettled([
+      request("/habits"),
+      request("/check-ins/categories"),
+    ]);
+
+    expect(results.map((r) => r.status)).toEqual(["rejected", "rejected"]);
+    const refreshCalls = mockFetch.mock.calls.filter(([url]) =>
+      String(url).endsWith("/auth/refresh"),
+    );
+    expect(refreshCalls).toHaveLength(1);
+    expect(await getTokens()).toEqual(oldTokens);
+    expect(handlers.onAuthFailure).not.toHaveBeenCalled();
+  });
+
+  it("should still end the session when the refresh fails with a server error", async () => {
+    await saveTokens(oldTokens);
+    mockFetch
+      .mockResolvedValueOnce(makeResponse({ detail: "expired" }, 401))
+      .mockResolvedValueOnce(makeResponse({ detail: "boom" }, 500));
+
+    await expect(request("/habits")).rejects.toMatchObject({ status: 401 });
+
+    expect(await getTokens()).toBeNull();
+    expect(handlers.onAuthFailure).toHaveBeenCalledTimes(1);
+  });
+
   it("should not refresh a 401 from a public route", async () => {
     await saveTokens(oldTokens);
     mockFetch.mockResolvedValueOnce(

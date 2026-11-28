@@ -20,6 +20,7 @@ from app.habits import service as habits_service
 from app.habits.models import Habit, HabitCategory, HabitStatus
 from app.habits.service import APP_TIMEZONE, today
 from app.main import app
+from app.rate_limit import limiter
 from app.storage.dependencies import get_storage
 from tests.support.db import db_connection
 
@@ -44,6 +45,28 @@ def connection_url(postgres_container: PostgresContainer) -> str:
       split.fragment,
     )
   )
+
+
+@pytest.fixture(autouse=True)
+def disable_rate_limit() -> Iterator[None]:
+  """Desliga o rate limit na suíte: vários testes cadastram e logam em sequência.
+
+  Os testes de rate limit religam com a fixture `rate_limit`.
+  """
+  previous = limiter.enabled
+  limiter.enabled = False
+  yield
+  limiter.enabled = previous
+
+
+@pytest.fixture
+def rate_limit() -> Iterator[None]:
+  """Liga o rate limit com o contador zerado, e zera de novo no fim."""
+  limiter.reset()
+  limiter.enabled = True
+  yield
+  limiter.enabled = False
+  limiter.reset()
 
 
 @pytest.fixture(autouse=True)

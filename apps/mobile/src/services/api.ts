@@ -33,6 +33,11 @@ export class ApiError extends Error {
   }
 }
 
+/** O back recusou por excesso de tentativas (rate limit), não pelo conteúdo. */
+export function isRateLimited(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 429;
+}
+
 // Emulador Android usa 10.0.2.2 para acessar o host machine; iOS Simulator e Web usam 127.0.0.1
 const DEFAULT_API_URL =
   Platform.OS === "android" ? "http://10.0.2.2:8000" : "http://127.0.0.1:8000";
@@ -100,6 +105,9 @@ async function doRefresh(
   } catch (error) {
     // Falha de rede não encerra a sessão: só a recusa do servidor encerra.
     if (!(error instanceof ApiError)) throw error;
+    // 429: o limite barrou o pedido antes de o back olhar o token, que continua
+    // valendo. A sessão fica e o erro ("Muitas tentativas...") sobe.
+    if (isRateLimited(error)) throw error;
 
     await clearTokens();
     authHandlers?.onAuthFailure();

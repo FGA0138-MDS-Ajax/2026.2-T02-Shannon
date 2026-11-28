@@ -29,8 +29,19 @@ describe("getErrorMessage", () => {
     [403, "Você não tem permissão para fazer isso."],
     [404, "Não encontrado."],
     [409, "Esta ação não pode ser feita agora."],
+    [429, "Muitas tentativas. Aguarde um pouco e tente de novo."],
   ])("should have a friendly message for %i without detail", (status, text) => {
     expect(getErrorMessage(apiError(status, null))).toBe(text);
+  });
+
+  it("should show the rate limit text sent by the API", () => {
+    const error = apiError(429, {
+      detail: "Muitas tentativas. Tente novamente em 42 segundos.",
+    });
+
+    expect(getErrorMessage(error)).toBe(
+      "Muitas tentativas. Tente novamente em 42 segundos.",
+    );
   });
 
   it("should hide server error details", () => {

@@ -9,7 +9,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { api, setAuthHandlers, toStoredTokens } from "@/services/api";
+import {
+  api,
+  isRateLimited,
+  setAuthHandlers,
+  toStoredTokens,
+} from "@/services/api";
 import {
   clearTokens,
   getTokens,
@@ -41,6 +46,8 @@ export const AuthContext = createContext<AuthContextType>({
   signOut: async () => {},
   refreshSession: async () => {},
 });
+
+type RefreshResult = "ok" | "rejected" | "throttled";
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserPublic | null>(null);
@@ -74,17 +81,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSession(null);
   }, []);
 
-  /** Tenta renovar o access token usando o refresh token armazenado. */
+  /**
+   * Tenta renovar o access token usando o refresh token armazenado.
+   *
+   * `"throttled"`: o refresh levou 429. O back não tocou no token, então ele
+   * continua valendo e não deve ser apagado. Qualquer outra falha é `"rejected"`.
+   */
   const tryRefresh = useCallback(
-    async (refreshToken: string): Promise<boolean> => {
+    async (refreshToken: string): Promise<RefreshResult> => {
+      let tokens: StoredTokens;
       try {
         const tokenRes = await api.refresh({ refresh_token: refreshToken });
-        const tokens = toStoredTokens(tokenRes);
+        tokens = toStoredTokens(tokenRes);
+      } catch (error) {
+        return isRateLimited(error) ? "throttled" : "rejected";
+      }
+
+      try {
         const currentUser = await api.getMe(tokens.accessToken);
         await applySession(tokens, currentUser);
-        return true;
+        return "ok";
       } catch {
-        return false;
+        return "rejected";
       }
     },
     [applySession],
@@ -121,7 +139,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           // Access token inválido — tenta refresh
         }
 
-        if (await tryRefresh(stored.refreshToken)) return;
+        const result = await tryRefresh(stored.refreshToken);
+        // Limitado: a pessoa cai no login, mas os tokens ficam guardados para
+        // a próxima abertura do app.
+        if (result !== "rejected") return;
       } catch {
         // Qualquer erro inesperado
       }
@@ -167,8 +188,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const refreshToken = sessionRef.current?.refreshToken;
     if (!refreshToken) return;
 
-    const ok = await tryRefresh(refreshToken);
-    if (!ok) await resetSession();
+    const result = await tryRefresh(refreshToken);
+    if (result === "rejected") await resetSession();
   }, [tryRefresh, resetSession]);
 
   const value = useMemo(

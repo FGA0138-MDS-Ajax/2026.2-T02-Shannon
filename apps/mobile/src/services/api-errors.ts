@@ -12,6 +12,7 @@ const STATUS_MESSAGES: Record<number, string> = {
   // A Vercel corta o envio acima de 4,5 MB sem o JSON da API
   413: "A foto deve ter no máximo 4 MB.",
   422: "Confira os campos destacados.",
+  429: "Muitas tentativas. Aguarde um pouco e tente de novo.",
 };
 
 const SERVER_ERROR_MESSAGE = "Erro no servidor. Tente de novo em instantes.";
