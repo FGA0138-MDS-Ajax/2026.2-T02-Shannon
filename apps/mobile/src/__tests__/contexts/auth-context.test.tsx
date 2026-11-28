@@ -155,6 +155,60 @@ describe("SessionProvider", () => {
     expect(result.current.session).toBeNull();
     expect(getSecureStore().deleteItemAsync).toHaveBeenCalled();
   });
+
+  it("should keep the stored tokens when the refresh is rate limited on startup", async () => {
+    getSecureStore().getItemAsync.mockResolvedValue(
+      JSON.stringify({
+        accessToken: "expired-acc",
+        refreshToken: "valid-ref",
+        exp: 1,
+      }),
+    );
+
+    mockFetch.mockResolvedValueOnce(
+      makeResponse({ detail: "Unauthorized" }, 401),
+    );
+    mockFetch.mockResolvedValueOnce(
+      makeResponse({ detail: "Muitas tentativas." }, 429),
+    );
+
+    const { result } = await renderHook(() => useSession(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    // Sem sessão em memória (vai para o login), mas os tokens continuam
+    // guardados para a próxima abertura.
+    expect(result.current.user).toBeNull();
+    expect(result.current.session).toBeNull();
+    expect(getSecureStore().deleteItemAsync).not.toHaveBeenCalled();
+  });
+
+  it("should clear the session when the refresh works but getMe fails on startup", async () => {
+    getSecureStore().getItemAsync.mockResolvedValue(
+      JSON.stringify({
+        accessToken: "expired-acc",
+        refreshToken: "valid-ref",
+        exp: 1,
+      }),
+    );
+
+    mockFetch.mockResolvedValueOnce(
+      makeResponse({ detail: "Unauthorized" }, 401),
+    );
+    mockFetch.mockResolvedValueOnce(makeResponse(fakeTokenResponse));
+    mockFetch.mockResolvedValueOnce(makeResponse({ detail: "boom" }, 500));
+
+    const { result } = await renderHook(() => useSession(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(result.current.session).toBeNull();
+    expect(getSecureStore().deleteItemAsync).toHaveBeenCalled();
+  });
 });
 
 describe("SessionProvider — signIn", () => {
@@ -333,5 +387,30 @@ describe("SessionProvider — refreshSession", () => {
     });
 
     expect(mockFetch.mock.calls.length).toBe(callsBefore);
+  });
+
+  it("should keep the session when refreshSession is rate limited", async () => {
+    mockFetch
+      .mockResolvedValueOnce(makeResponse(fakeTokenResponse)) // signIn login
+      .mockResolvedValueOnce(makeResponse(fakeUser)) // signIn getMe
+      .mockResolvedValueOnce(
+        makeResponse({ detail: "Muitas tentativas." }, 429),
+      ); // refresh
+
+    const { result } = await renderHook(() => useSession(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.signIn({ login: "ana", password: "senha123" });
+    });
+    getSecureStore().deleteItemAsync.mockClear();
+
+    await act(async () => {
+      await result.current.refreshSession();
+    });
+
+    expect(result.current.session?.accessToken).toBe("acc-token");
+    expect(result.current.user).toEqual(fakeUser);
+    expect(getSecureStore().deleteItemAsync).not.toHaveBeenCalled();
   });
 });

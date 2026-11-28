@@ -10,6 +10,7 @@ const STATUS_MESSAGES: Record<number, string> = {
   404: "Não encontrado.",
   409: "Esta ação não pode ser feita agora.",
   422: "Confira os campos destacados.",
+  429: "Muitas tentativas. Aguarde um pouco e tente de novo.",
 };
 
 const SERVER_ERROR_MESSAGE = "Erro no servidor. Tente de novo em instantes.";
