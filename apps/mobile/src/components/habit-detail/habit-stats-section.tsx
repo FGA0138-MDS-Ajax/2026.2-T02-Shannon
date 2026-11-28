@@ -28,15 +28,15 @@ const WINDOWS: ChipOption<number>[] = [
   { value: 90, label: "90 dias" },
 ];
 
-// Constância da meta na janela; sem meta, o total de check-ins no lugar
+// Constância da meta na janela. Sem meta não há o que medir: fica o dia de hoje
 function SecondTile({ stats, days }: { stats: HabitStatistics; days: number }) {
   if (!stats.progress) {
     return (
       <StatTile
-        testID="habit-stats-total"
-        label="Check-ins no total"
-        value={stats.check_ins.total}
-        footer={`${stats.check_ins.today} hoje`}
+        testID="habit-stats-today"
+        label="Check-ins hoje"
+        value={stats.check_ins.today}
+        footer="Defina uma meta para ver a constância"
       />
     );
   }

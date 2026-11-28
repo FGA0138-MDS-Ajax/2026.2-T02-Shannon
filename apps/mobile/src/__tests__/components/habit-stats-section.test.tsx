@@ -129,11 +129,14 @@ describe("HabitStatsSection", () => {
     expect(screen.queryByText("0%")).toBeNull();
   });
 
-  it("shows the total instead of the consistency for a habit without a goal", async () => {
+  it("shows today's check-ins instead of the consistency for a habit without a goal", async () => {
     mockGetStats.mockResolvedValue(makeStats({ progress: null }));
     const screen = await renderSection();
 
-    expect(await screen.findByTestId("habit-stats-total")).toBeTruthy();
+    expect(await screen.findByTestId("habit-stats-today")).toBeTruthy();
+    expect(
+      screen.getByText("Defina uma meta para ver a constância"),
+    ).toBeTruthy();
     expect(screen.queryByTestId("habit-stats-consistency")).toBeNull();
   });
 
