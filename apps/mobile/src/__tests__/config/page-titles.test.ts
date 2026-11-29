@@ -3,6 +3,7 @@ import { formatPageTitle, titleForSegments } from "@/config/page-titles";
 describe("page titles", () => {
   it("mostra só o nome do app na página inicial", () => {
     expect(titleForSegments([])).toBe("Habbit");
+    expect(titleForSegments(["welcome"])).toBe("Habbit");
   });
 
   it("usa o título da rota com o nome do app", () => {

@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react-native";
-import Index from "@/app/index";
+import Index from "@/app/welcome";
 
 describe("Index", () => {
   it("renders the default screen", async () => {
