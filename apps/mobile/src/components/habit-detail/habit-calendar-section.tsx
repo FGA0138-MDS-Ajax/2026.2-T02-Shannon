@@ -85,7 +85,7 @@ export default function HabitCalendarSection({
         />
       );
     }
-    if (!calendar) return <Loading />;
+    if (!calendar?.days?.length) return <Loading />;
 
     // Domingo primeiro, como o calendário da aba Check-in
     const blanks = parseApiDate(calendar.days[0].date).getDay();

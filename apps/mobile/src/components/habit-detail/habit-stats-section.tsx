@@ -85,7 +85,7 @@ export default function HabitStatsSection({ habitId }: { habitId: string }) {
         />
       );
     }
-    if (!stats) return <Loading />;
+    if (!stats?.check_ins || !stats.series) return <Loading />;
 
     const { series } = stats;
     return (
