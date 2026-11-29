@@ -43,6 +43,22 @@ export interface Series {
   points: SeriesPoint[];
 }
 
+// Dias seguidos com pelo menos um check-in: a sequência de agora e o recorde
+export interface ActivityStreak {
+  current: number;
+  best: number;
+}
+
+// GET /user/statistics/profile: o resumo da aba Usuário. Conta nova vem com
+// zeros, não com erro. Os números batem com os de GET /user/statistics.
+export interface UserProfile {
+  id: string;
+  name: string;
+  username: string;
+  activity_streak: ActivityStreak;
+  check_ins_total: number;
+}
+
 export interface UserStatistics {
   reference_date: string;
   timezone: string;
@@ -51,7 +67,7 @@ export interface UserStatistics {
   check_ins: CheckInsSummary;
   completed_habits: { today: number; week: number; month: number };
   goal_completion: CompletionRate & { days: number };
-  activity_streak: { current: number; best: number };
+  activity_streak: ActivityStreak;
   at_risk: { count: number; habit_ids: string[] };
   habit_progress: HabitStatisticsItem[];
   series: Series;

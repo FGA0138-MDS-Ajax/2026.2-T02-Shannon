@@ -35,6 +35,8 @@ export interface AuthContextType {
   signUp: (data: SignupRequest) => Promise<void>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
+  /** Troca o usuário em memória depois de editar a conta (sem novo login) */
+  updateUser: (user: UserPublic) => void;
 }
 
 export const AuthContext = createContext<AuthContextType>({
@@ -45,6 +47,7 @@ export const AuthContext = createContext<AuthContextType>({
   signUp: async () => {},
   signOut: async () => {},
   refreshSession: async () => {},
+  updateUser: () => {},
 });
 
 type RefreshResult = "ok" | "rejected" | "throttled";
@@ -192,6 +195,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (result === "rejected") await resetSession();
   }, [tryRefresh, resetSession]);
 
+  // Os tokens não mudam ao editar a conta: só o usuário é trocado
+  const updateUser = useCallback((nextUser: UserPublic) => {
+    setUser(nextUser);
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -201,8 +209,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signUp,
       signOut,
       refreshSession,
+      updateUser,
     }),
-    [user, session, isLoading, signIn, signUp, signOut, refreshSession],
+    [
+      user,
+      session,
+      isLoading,
+      signIn,
+      signUp,
+      signOut,
+      refreshSession,
+      updateUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

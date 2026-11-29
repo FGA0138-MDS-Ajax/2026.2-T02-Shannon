@@ -5,6 +5,7 @@ import type {
   HabitStatistics,
   StatisticsMode,
   StatisticsParams,
+  UserProfile,
   UserStatistics,
 } from "@/services/types/statistics";
 
@@ -18,6 +19,9 @@ const HABITS_CHECK_INS = "/habits/check-ins";
 export const statisticsKeys = {
   user: (mode: StatisticsMode, days: number) =>
     [USER_STATISTICS, mode, days] as const,
+  // Começa por USER_STATISTICS para o isHomeDataKey recarregar depois de um
+  // check-in (o total e a sequência mudam)
+  profile: () => [USER_STATISTICS, "profile"] as const,
   habit: (habitId: string, days: number) =>
     [`${USER_STATISTICS}/habits/${habitId}`, days] as const,
   // `null` = o mês de hoje, que só a API sabe qual é (fuso de São Paulo)
@@ -70,4 +74,9 @@ export function getHabitCalendar(
   return request<HabitCalendar>(
     `${USER_STATISTICS}/habits/${habitId}/calendar${toQueryString({ month })}`,
   );
+}
+
+/** Resumo da aba Usuário. Só devolve o perfil de quem está logado. */
+export function getProfile(): Promise<UserProfile> {
+  return request<UserProfile>(`${USER_STATISTICS}/profile`);
 }

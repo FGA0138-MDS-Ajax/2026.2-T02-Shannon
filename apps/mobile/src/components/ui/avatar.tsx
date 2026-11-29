@@ -8,6 +8,8 @@ export interface AvatarProps {
   color?: string;
   /** Anel escuro em volta: destaca o próprio usuário em listas */
   highlighted?: boolean;
+  /** Cor da letra, quando a branca não combina com o fundo */
+  initialColor?: string;
 }
 
 // Círculo com a inicial do nome
@@ -16,6 +18,7 @@ export function Avatar({
   size = 36,
   color,
   highlighted = false,
+  initialColor,
 }: AvatarProps) {
   const initial = name.trim().charAt(0).toUpperCase() || "?";
   return (
@@ -32,6 +35,7 @@ export function Avatar({
           styles.initial,
           { fontSize: size * 0.4 },
           !!color && styles.initialOnColor,
+          !!initialColor && { color: initialColor },
         ]}
       >
         {initial}

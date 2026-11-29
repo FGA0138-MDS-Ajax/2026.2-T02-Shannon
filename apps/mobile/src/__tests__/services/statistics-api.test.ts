@@ -2,6 +2,7 @@ import { API_URL } from "@/services/api";
 import {
   getHabitCalendar,
   getHabitStatistics,
+  getProfile,
   getUserStatistics,
 } from "@/services/statistics-api";
 import type { StatisticsParams } from "@/services/types/statistics";
@@ -87,5 +88,13 @@ describe("getHabitCalendar", () => {
     expect(requestedUrl()).toBe(
       "/user/statistics/habits/h1/calendar?month=2026-10",
     );
+  });
+});
+
+describe("getProfile", () => {
+  it("asks for the logged user's profile", async () => {
+    await getProfile();
+
+    expect(requestedUrl()).toBe("/user/statistics/profile");
   });
 });
