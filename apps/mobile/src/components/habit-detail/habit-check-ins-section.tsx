@@ -1,6 +1,7 @@
 import { router } from "expo-router";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import useSWR from "swr";
+import CheckInPhoto from "@/components/check-in-photo";
 import { Card, ErrorBanner, Loading, Section } from "@/components/ui";
 import { theme } from "@/config/theme";
 import { useRefreshOnFocus } from "@/hooks/useRefreshOnFocus";
@@ -80,6 +81,12 @@ const styles = StyleSheet.create({
     color: theme.colors.label,
   },
   item: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  texts: {
+    flex: 1,
     gap: 2,
   },
   author: {

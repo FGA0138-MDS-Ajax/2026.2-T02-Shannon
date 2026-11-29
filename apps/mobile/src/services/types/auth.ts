@@ -37,3 +37,21 @@ export interface TokenRefreshRequest {
 export interface LogoutRequest {
   refresh_token: string;
 }
+
+// Corpo do PATCH /auth/session/me. Tudo é opcional: mande só o que mudou.
+// Campo ausente fica como está; `null` é recusado com 422, por isso os tipos
+// não aceitam `null`. Trocar o e-mail exige `current_password`.
+export interface UserUpdate {
+  name?: string;
+  username?: string;
+  email?: string;
+  current_password?: string;
+}
+
+// Corpo do PUT /auth/session/me/password. A nova senha tem de 8 caracteres a
+// 72 bytes, igual à confirmação e diferente da atual.
+export interface PasswordChange {
+  current_password: string;
+  new_password: string;
+  new_password_confirmation: string;
+}

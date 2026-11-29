@@ -16,31 +16,37 @@ import { theme } from "@/config/theme";
 
 export interface ScreenProps {
   children: ReactNode;
-  /** Telas de formulário: o conteúdo sobe junto com o teclado no iOS */
   keyboardAvoiding?: boolean;
   style?: StyleProp<ViewStyle>;
+  maxWidth?: keyof typeof theme.layout;
 }
 
-// Fundo e margens de todas as telas. O rodapé fica livre para a tab bar.
 export function Screen({
   children,
   keyboardAvoiding = false,
   style,
+  maxWidth = "content",
 }: ScreenProps) {
+  const column = (
+    <View style={[styles.column, { maxWidth: theme.layout[maxWidth] }]}>
+      {children}
+    </View>
+  );
+
   return (
     <SafeAreaView
-      edges={{ top: "additive", bottom: keyboardAvoiding ? "additive" : "off" }}
-      style={[styles.container, style]}
+      edges={{ top: "additive", bottom: keyboardAvoiding ? "maximum" : "off" }}
+      style={[styles.container, keyboardAvoiding && styles.formBottom, style]}
     >
       {keyboardAvoiding ? (
         <KeyboardAvoidingView
           style={styles.keyboard}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          {children}
+          {column}
         </KeyboardAvoidingView>
       ) : (
-        children
+        column
       )}
     </SafeAreaView>
   );
@@ -49,7 +55,6 @@ export function Screen({
 export interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
-  /** Ação à direita do título (ex.: "Cancelar", "Editar") */
   action?: ReactNode;
 }
 
@@ -70,12 +75,10 @@ export function ScreenHeader({ title, subtitle, action }: ScreenHeaderProps) {
 export interface HeaderActionProps {
   label: string;
   onPress: () => void;
-  /** Sobre o cabeçalho escuro (HeroLayout): laranja claro */
   onHero?: boolean;
   testID?: string;
 }
 
-// Link de texto do cabeçalho, no tom escuro do laranja
 export function HeaderAction({
   label,
   onPress,
@@ -98,9 +101,7 @@ export function HeaderAction({
 }
 
 export interface BackButtonProps {
-  /** Lido pelo leitor de tela; a seta não tem texto */
   label?: string;
-  /** Sobre o cabeçalho escuro: seta clara */
   onHero?: boolean;
 }
 
@@ -126,20 +127,31 @@ export function BackButton({
   );
 }
 
-// Botão principal fixo no rodapé, por cima da lista
 export function FloatingAction({ children }: { children: ReactNode }) {
-  return <View style={styles.floating}>{children}</View>;
+  return (
+    <View pointerEvents="box-none" style={styles.floating}>
+      <View style={styles.floatingInner}>{children}</View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: theme.spacing.screen,
     paddingTop: 16,
     backgroundColor: theme.colors.gray,
   },
+  formBottom: {
+    paddingBottom: 16,
+  },
   keyboard: {
     flex: 1,
+  },
+  column: {
+    flex: 1,
+    width: "100%",
+    alignSelf: "center",
+    paddingHorizontal: theme.spacing.screen,
   },
   header: {
     marginTop: 16,
@@ -187,8 +199,14 @@ const styles = StyleSheet.create({
     zIndex: 1,
     position: "absolute",
     bottom: 24,
-    left: theme.spacing.screen,
-    right: theme.spacing.screen,
+    left: 0,
+    right: 0,
+    paddingHorizontal: theme.spacing.screen,
+    alignItems: "center",
+  },
+  floatingInner: {
+    width: "100%",
+    maxWidth: theme.layout.content - theme.spacing.screen * 2,
     gap: 8,
   },
 });

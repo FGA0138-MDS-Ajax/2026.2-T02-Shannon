@@ -6,6 +6,7 @@ export { FadeIn } from "./fade-in";
 export { CenteredMessage, EmptyState, ErrorBanner, Loading } from "./feedback";
 export { type ChipOption, FilterChips } from "./filter-chips";
 export { HeroLayout, type HeroScrollRef, HeroTopBar } from "./hero-layout";
+export { Notice, type NoticeProps } from "./notice";
 export { ProgressBar } from "./progress-bar";
 export { QueryState } from "./query-state";
 export {

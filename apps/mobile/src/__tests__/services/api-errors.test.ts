@@ -29,14 +29,38 @@ describe("getErrorMessage", () => {
     [403, "Você não tem permissão para fazer isso."],
     [404, "Não encontrado."],
     [409, "Esta ação não pode ser feita agora."],
+    [429, "Muitas tentativas. Aguarde um pouco e tente de novo."],
   ])("should have a friendly message for %i without detail", (status, text) => {
     expect(getErrorMessage(apiError(status, null))).toBe(text);
+  });
+
+  it("should show the rate limit text sent by the API", () => {
+    const error = apiError(429, {
+      detail: "Muitas tentativas. Tente novamente em 42 segundos.",
+    });
+
+    expect(getErrorMessage(error)).toBe(
+      "Muitas tentativas. Tente novamente em 42 segundos.",
+    );
   });
 
   it("should hide server error details", () => {
     const error = apiError(500, { detail: "Traceback..." });
 
     expect(getErrorMessage(error)).toBe(
+      "Erro no servidor. Tente de novo em instantes.",
+    );
+  });
+
+  it("should show the 503 text from the API, which is meant for the user", () => {
+    const error = apiError(503, {
+      detail: "Não foi possível salvar a foto. Tente novamente.",
+    });
+
+    expect(getErrorMessage(error)).toBe(
+      "Não foi possível salvar a foto. Tente novamente.",
+    );
+    expect(getErrorMessage(apiError(503, null))).toBe(
       "Erro no servidor. Tente de novo em instantes.",
     );
   });

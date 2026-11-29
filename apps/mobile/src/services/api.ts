@@ -33,6 +33,11 @@ export class ApiError extends Error {
   }
 }
 
+/** O back recusou por excesso de tentativas (rate limit), não pelo conteúdo. */
+export function isRateLimited(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 429;
+}
+
 // Emulador Android usa 10.0.2.2 para acessar o host machine; iOS Simulator e Web usam 127.0.0.1
 const DEFAULT_API_URL =
   Platform.OS === "android" ? "http://10.0.2.2:8000" : "http://127.0.0.1:8000";
@@ -60,6 +65,20 @@ let authHandlers: AuthHandlers | null = null;
 
 export function setAuthHandlers(handlers: AuthHandlers | null): void {
   authHandlers = handlers;
+}
+
+/**
+ * Troca o par de tokens guardado pelo que o back acabou de mandar e avisa o
+ * SessionProvider. Serve ao refresh e à troca de senha: nos dois casos o
+ * refresh token antigo morreu, e quem usar ele derruba a sessão.
+ */
+export async function replaceTokens(
+  response: TokenResponse,
+): Promise<StoredTokens> {
+  const tokens = toStoredTokens(response);
+  await saveTokens(tokens);
+  authHandlers?.onTokensRefreshed(tokens);
+  return tokens;
 }
 
 // Refresh em andamento. O back rotaciona o refresh token e derruba a sessão se
@@ -93,13 +112,13 @@ async function doRefresh(
 
   try {
     const res = await api.refresh({ refresh_token: stored.refreshToken });
-    const tokens = toStoredTokens(res);
-    await saveTokens(tokens);
-    authHandlers?.onTokensRefreshed(tokens);
-    return tokens;
+    return await replaceTokens(res);
   } catch (error) {
     // Falha de rede não encerra a sessão: só a recusa do servidor encerra.
     if (!(error instanceof ApiError)) throw error;
+    // 429: o limite barrou o pedido antes de o back olhar o token, que continua
+    // valendo. A sessão fica e o erro ("Muitas tentativas...") sobe.
+    if (isRateLimited(error)) throw error;
 
     await clearTokens();
     authHandlers?.onAuthFailure();
@@ -132,7 +151,10 @@ export async function request<T>(
   const url = `${API_URL}${endpoint}`;
 
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    // Com FormData o fetch monta o Content-Type sozinho, com o boundary
+    ...(options.body instanceof FormData
+      ? {}
+      : { "Content-Type": "application/json" }),
     Accept: "application/json",
     ...((options.headers as Record<string, string>) || {}),
   };

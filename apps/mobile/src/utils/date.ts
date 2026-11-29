@@ -89,3 +89,19 @@ export function formatRelativeDateTime(
   if (toApiDate(date) === toApiDate(yesterday)) return `Ontem, ${time}`;
   return `${formatDate(date).slice(0, 5)}, ${time}`;
 }
+
+// Mês da API (`"AAAA-MM"`): é texto, não data. Navegar a partir dele evita
+// depender do relógio e do fuso do aparelho.
+
+/** `("2026-12", 1)` → `"2027-01"` */
+export function shiftApiMonth(month: string, delta: number): string {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const date = new Date(year, monthNumber - 1 + delta, 1);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+}
+
+/** `"2026-11"` → `"Novembro de 2026"` */
+export function formatApiMonth(month: string): string {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return `${MONTH_NAMES[monthNumber - 1]} de ${year}`;
+}

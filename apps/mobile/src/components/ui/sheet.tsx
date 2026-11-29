@@ -18,8 +18,12 @@ import { theme } from "@/config/theme";
 
 export interface SheetProps {
   visible: boolean;
-  /** Rótulo pequeno em cima do conteúdo (ex.: "CHECK-IN DO GRUPO") */
-  eyebrow: string;
+  /**
+   * Rótulo pequeno em cima do conteúdo (ex.: "CHECK-IN DO GRUPO"), com o ×
+   * ao lado. Sem ele, a folha não tem essa linha e fecha pelos próprios
+   * botões (ex.: "Cancelar" dos formulários da conta).
+   */
+  eyebrow?: string;
   onClose: () => void;
   children: ReactNode;
   testID?: string;
@@ -91,22 +95,24 @@ export function Sheet({
           {/* A margem de baixo soma a barra de gestos do aparelho */}
           <SafeAreaView testID={testID} edges={["bottom"]} style={styles.sheet}>
             <View style={styles.handle} />
-            <View style={styles.header}>
-              <Text style={styles.eyebrow}>{eyebrow}</Text>
-              <Pressable
-                testID="sheet-close"
-                accessibilityRole="button"
-                accessibilityLabel="Fechar"
-                hitSlop={8}
-                onPress={onClose}
-                style={({ pressed }) => [
-                  styles.close,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Lucide name="x" size={18} color={theme.colors.text} />
-              </Pressable>
-            </View>
+            {eyebrow && (
+              <View style={styles.header}>
+                <Text style={styles.eyebrow}>{eyebrow}</Text>
+                <Pressable
+                  testID="sheet-close"
+                  accessibilityRole="button"
+                  accessibilityLabel="Fechar"
+                  hitSlop={8}
+                  onPress={onClose}
+                  style={({ pressed }) => [
+                    styles.close,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Lucide name="x" size={18} color={theme.colors.text} />
+                </Pressable>
+              </View>
+            )}
             <ScrollView
               bounces={false}
               keyboardShouldPersistTaps="handled"
@@ -125,18 +131,22 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  // Presa ao pé da tela: o fundo da folha vai até embaixo da barra de gestos
+  // Presa ao pé da tela: o fundo da folha vai até embaixo da barra de gestos.
+  // Em telas largas fica centralizada, sem esticar de ponta a ponta.
   positioner: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
+    alignItems: "center",
   },
   backdrop: {
     backgroundColor: theme.colors.overlay,
   },
   sheet: {
     flexShrink: 1,
+    width: "100%",
+    maxWidth: theme.layout.sheet,
     paddingTop: 10,
     paddingHorizontal: theme.spacing.screen,
     backgroundColor: theme.colors.gray,

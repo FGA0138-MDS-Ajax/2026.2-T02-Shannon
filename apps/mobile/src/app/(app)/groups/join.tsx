@@ -164,6 +164,5 @@ const styles = StyleSheet.create({
   },
   actions: {
     marginTop: "auto",
-    marginBottom: 16,
   },
 });
