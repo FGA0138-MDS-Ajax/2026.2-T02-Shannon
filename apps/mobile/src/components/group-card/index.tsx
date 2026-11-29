@@ -1,15 +1,67 @@
 import { Lucide } from "@react-native-vector-icons/lucide";
-import { StyleSheet, Text, View } from "react-native";
-import { Badge, Card } from "@/components/ui";
-import {
-  describeGroupPeriod,
-  groupRoleLabels,
-  groupStatusLabels,
-  groupStatusTones,
-  rankingCriterionLabels,
-} from "@/config/group-labels";
+import type { ComponentProps } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { groupRoleLabels } from "@/config/group-labels";
 import { theme } from "@/config/theme";
-import { GROUP_MAX_MEMBERS, type GroupListItem } from "@/services/types/groups";
+import type { GroupListItem } from "@/services/types/groups";
+
+interface Tone {
+  background: string;
+  text: string;
+  muted: string;
+  chip: string;
+}
+
+const TONES: Tone[] = [
+  {
+    background: theme.colors.primary,
+    text: theme.colors.surface,
+    muted: "rgba(255, 255, 255, 0.82)",
+    chip: "rgba(255, 255, 255, 0.22)",
+  },
+  {
+    background: theme.colors.primarySoft,
+    text: theme.colors.text,
+    muted: theme.colors.textSecondary,
+    chip: "rgba(255, 255, 255, 0.7)",
+  },
+  {
+    background: theme.colors.hero,
+    text: theme.colors.onHero,
+    muted: theme.colors.onHeroMuted,
+    chip: theme.colors.heroRaised,
+  },
+  {
+    background: theme.colors.successSoft,
+    text: theme.colors.text,
+    muted: theme.colors.textSecondary,
+    chip: "rgba(255, 255, 255, 0.7)",
+  },
+  {
+    background: theme.colors.warningSoft,
+    text: theme.colors.text,
+    muted: theme.colors.textSecondary,
+    chip: "rgba(255, 255, 255, 0.7)",
+  },
+];
+
+const ENDED_TONE: Tone = {
+  background: theme.colors.gray200,
+  text: theme.colors.textSecondary,
+  muted: theme.colors.muted,
+  chip: "rgba(255, 255, 255, 0.7)",
+};
+
+function toneFor(group: GroupListItem): Tone {
+  if (group.status === "ended") return ENDED_TONE;
+  let hash = 0;
+  for (const char of group.id) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  return TONES[Math.abs(hash) % TONES.length];
+}
+
+function membersLabel(count: number) {
+  return `${count} ${count === 1 ? "integrante" : "integrantes"}`;
+}
 
 export interface GroupCardProps {
   group: GroupListItem;
@@ -17,89 +69,139 @@ export interface GroupCardProps {
 }
 
 export default function GroupCard({ group, onPress }: GroupCardProps) {
-  const period = describeGroupPeriod(group.status, group.ends_on);
+  const tone = toneFor(group);
 
   return (
-    <Card
+    <Pressable
       testID={`group-card-${group.id}`}
       onPress={onPress}
+      accessibilityRole="button"
       accessibilityLabel={`Grupo ${group.name}`}
-      style={styles.card}
+      style={({ pressed }) => [
+        styles.tile,
+        { backgroundColor: tone.background },
+        pressed && styles.pressed,
+      ]}
     >
-      <View style={styles.titleRow}>
-        <View style={styles.icon}>
-          <Lucide name="users" size={18} color={theme.colors.primaryDark} />
+      <View style={styles.top}>
+        <View style={[styles.icon, { backgroundColor: tone.chip }]}>
+          <Lucide name="users" size={20} color={tone.text} />
         </View>
-        <Text style={styles.name} numberOfLines={2}>
-          {group.name}
-        </Text>
-        <Badge
-          label={groupStatusLabels[group.status]}
-          tone={groupStatusTones[group.status]}
-        />
-      </View>
-
-      <Text style={styles.details}>
-        {group.members_count}/{GROUP_MAX_MEMBERS} integrantes · Ranking por{" "}
-        {rankingCriterionLabels[group.ranking_criterion].toLowerCase()}
-      </Text>
-
-      <View style={styles.footer}>
-        <Text style={styles.meta}>{period ?? "Sem data de término"}</Text>
         {group.my_role === "admin" && (
-          <Text style={styles.role}>{groupRoleLabels.admin}</Text>
+          <View style={[styles.badge, { backgroundColor: tone.chip }]}>
+            <Text style={[styles.badgeText, { color: tone.text }]}>
+              {groupRoleLabels.admin}
+            </Text>
+          </View>
         )}
       </View>
-    </Card>
+
+      <View>
+        <Text style={[styles.name, { color: tone.text }]} numberOfLines={2}>
+          {group.name}
+        </Text>
+        <Text style={[styles.members, { color: tone.muted }]}>
+          {membersLabel(group.members_count)}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+export interface GroupActionTileProps {
+  icon: ComponentProps<typeof Lucide>["name"];
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}
+
+export function GroupActionTile({
+  icon,
+  label,
+  onPress,
+  testID,
+}: GroupActionTileProps) {
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.tile,
+        styles.actionTile,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={styles.actionIcon}>
+        <Lucide name={icon} size={22} color={theme.colors.text} />
+      </View>
+      <Text style={styles.actionLabel}>{label}</Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginBottom: 12,
+  tile: {
+    aspectRatio: 1,
+    borderRadius: theme.radius.xl,
+    padding: 16,
+    justifyContent: "space-between",
   },
-  titleRow: {
+  pressed: {
+    opacity: 0.85,
+  },
+  top: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 6,
+    justifyContent: "space-between",
+    alignItems: "flex-start",
   },
   icon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: theme.colors.primarySoft,
+    width: 40,
+    height: 40,
+    borderRadius: theme.radius.md,
     alignItems: "center",
     justifyContent: "center",
   },
-  name: {
-    flex: 1,
-    fontFamily: theme.font.semiBold,
-    fontSize: 16,
-    color: theme.colors.text,
+  badge: {
+    borderRadius: theme.radius.pill,
+    paddingVertical: 3,
+    paddingHorizontal: 10,
   },
-  details: {
-    fontFamily: theme.font.regular,
-    fontSize: 14,
-    color: theme.colors.muted,
-  },
-  footer: {
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  meta: {
-    fontFamily: theme.font.regular,
-    fontSize: 13,
-    color: theme.colors.muted,
-  },
-  role: {
+  badgeText: {
     fontFamily: theme.font.medium,
+    fontSize: 12,
+  },
+  name: {
+    fontFamily: theme.font.bold,
+    fontSize: 19,
+    lineHeight: 25,
+    marginBottom: 4,
+  },
+  members: {
+    fontFamily: theme.font.regular,
     fontSize: 13,
-    color: theme.colors.primaryDark,
+  },
+  actionTile: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 14,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: theme.colors.subtle,
+  },
+  actionIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.gray200,
+  },
+  actionLabel: {
+    fontFamily: theme.font.semiBold,
+    fontSize: 14,
+    color: theme.colors.text,
+    textAlign: "center",
+    paddingHorizontal: 8,
   },
 });
