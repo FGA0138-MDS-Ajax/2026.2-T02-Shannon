@@ -10,15 +10,6 @@
   },
   "packageManager": "pnpm@12.4.0",
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
-    "jest": "^30.5.2"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  },
-  "dependencies": {
-    "react-native-svg": "^15.16.0"
+    "@biomejs/biome": "2.5.15"
   }
 }
