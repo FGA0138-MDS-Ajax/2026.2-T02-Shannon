@@ -4,7 +4,8 @@ import { theme } from "@/config/theme";
 
 export interface StatTileProps {
   label: string;
-  value: string | number;
+  /** Sem valor (ex.: carregando), o `children` ocupa o lugar do número */
+  value?: string | number;
   /** Linha de apoio embaixo do número (ex.: "3 nesta semana") */
   footer?: string;
   /** Conteúdo extra entre o número e o rodapé (ex.: barra de progresso) */
@@ -13,6 +14,7 @@ export interface StatTileProps {
   compact?: boolean;
   /** Sobre o cabeçalho escuro (HeroLayout) */
   onHero?: boolean;
+  highlighted?: boolean;
   testID?: string;
 }
 
@@ -34,16 +36,18 @@ export function StatTile({
       >
         {label}
       </Text>
-      <Text
-        style={[
-          styles.value,
-          compact && styles.valueCompact,
-          onHero && styles.valueOnHero,
-        ]}
-        numberOfLines={2}
-      >
-        {value}
-      </Text>
+      {value !== undefined && (
+        <Text
+          style={[
+            styles.value,
+            compact && styles.valueCompact,
+            onHero && styles.valueOnHero,
+          ]}
+          numberOfLines={2}
+        >
+          {value}
+        </Text>
+      )}
       {children}
       {footer && (
         <Text
@@ -76,6 +80,14 @@ const styles = StyleSheet.create({
   },
   valueOnHero: {
     color: theme.colors.onHero,
+  },
+  tileHighlighted: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  // Texto escuro sobre o laranja, como o número (que já é escuro)
+  textHighlighted: {
+    color: theme.colors.text,
   },
   mutedOnHero: {
     color: theme.colors.onHeroMuted,

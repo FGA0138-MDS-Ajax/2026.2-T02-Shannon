@@ -5,6 +5,25 @@ import type { SeriesPoint } from "@/services/types/statistics";
 import { formatDayMonth } from "@/utils/date";
 import { plural } from "@/utils/text";
 
+/** Uma barra por dia: laranja nos dias com check-in, cinza nos sem. */
+export function CheckInBars({ points }: { points: SeriesPoint[] }) {
+  // Com muitos dias (até 365) as barras ficam finas: diminui o espaço entre elas
+  const gap = points.length > 60 ? 1 : 3;
+
+  return (
+    <View style={[styles.bars, { gap }]}>
+      {points.map((point) => (
+        <View
+          key={point.date}
+          testID={`checkins-bar-${point.date}`}
+          accessibilityLabel={`${formatDayMonth(point.date)}: ${plural(point.count, "check-in", "check-ins")}`}
+          style={[styles.bar, point.count > 0 && styles.barActive]}
+        />
+      ))}
+    </View>
+  );
+}
+
 export interface CheckInsChartProps {
   points: SeriesPoint[];
   activeHabits: number;
@@ -19,8 +38,6 @@ export default function CheckInsChart({
 }: CheckInsChartProps) {
   // Cópia ordenada: a API já manda em ordem, mas a tela não depende disso
   const sorted = [...points].sort((a, b) => a.date.localeCompare(b.date));
-  // Com muitos dias (até 365) as barras ficam finas: diminui o espaço entre elas
-  const gap = sorted.length > 60 ? 1 : 3;
 
   return (
     <Card testID="checkins-chart" style={styles.card}>
@@ -31,16 +48,7 @@ export default function CheckInsChart({
         </Text>
       </View>
 
-      <View style={[styles.bars, { gap }]}>
-        {sorted.map((point) => (
-          <View
-            key={point.date}
-            testID={`checkins-bar-${point.date}`}
-            accessibilityLabel={`${formatDayMonth(point.date)}: ${plural(point.count, "check-in", "check-ins")}`}
-            style={[styles.bar, point.count > 0 && styles.barActive]}
-          />
-        ))}
-      </View>
+      <CheckInBars points={sorted} />
 
       <View style={styles.row}>
         <Text style={styles.muted}>

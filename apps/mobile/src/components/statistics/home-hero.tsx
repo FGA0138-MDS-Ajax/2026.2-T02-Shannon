@@ -1,11 +1,6 @@
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { theme } from "@/config/theme";
-import {
-  formatDayMonth,
-  formatLongDate,
-  MONTH_NAMES,
-  parseApiDate,
-} from "@/utils/date";
+import { formatLongDate, parseApiDate } from "@/utils/date";
 import { type WeekDayProgress, weekDates } from "@/utils/habit-history";
 import DayRing from "./day-ring";
 import { greeting } from "./format";
@@ -43,12 +38,6 @@ export default function HomeHero({
   const days =
     week ??
     weekDates(referenceDate).map((date) => ({ date, done: 0, total: 0 }));
-  const doneDays = days.filter(
-    (day) =>
-      day.date <= referenceDate && day.total > 0 && day.done >= day.total,
-  ).length;
-  const first = days[0].date;
-  const last = days[days.length - 1].date;
 
   return (
     <View testID="home-hero" style={styles.container}>
@@ -76,15 +65,6 @@ export default function HomeHero({
             </View>
           );
         })}
-      </View>
-
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>
-          {MONTH_NAMES[today.getMonth()].toUpperCase()} {today.getFullYear()}
-          {"  ·  "}
-          {formatDayMonth(first)} — {formatDayMonth(last)}
-        </Text>
-        <Text style={styles.footerText}>{doneDays}/7 dias completos</Text>
       </View>
     </View>
   );
@@ -124,17 +104,5 @@ const styles = StyleSheet.create({
   },
   weekdayToday: {
     color: theme.colors.primary,
-  },
-  footer: {
-    marginTop: 18,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  footerText: {
-    fontFamily: theme.font.medium,
-    fontSize: 11,
-    letterSpacing: 0.5,
-    color: theme.colors.onHeroMuted,
   },
 });

@@ -8,6 +8,10 @@ import type {
   Habit,
   HabitProgress,
 } from "@/services/types/habits";
+import type {
+  HabitCalendar,
+  HabitStatistics,
+} from "@/services/types/statistics";
 
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
@@ -71,6 +75,30 @@ function makeProgress(): HabitProgress {
   };
 }
 
+function makeCalendar(): HabitCalendar {
+  return {
+    habit_id: "habit-1",
+    month: "2026-11",
+    period: "week",
+    target_count: 3,
+    days: [{ date: "2026-11-01", state: "none" }],
+  };
+}
+
+function makeStats(): HabitStatistics {
+  return {
+    reference_date: "2026-11-05",
+    timezone: "America/Sao_Paulo",
+    mode: "calendar",
+    habit_id: "habit-1",
+    name: "Correr",
+    habit_status: "active",
+    check_ins: { total: 2, today: 0, week: 2, month: 2 },
+    series: { start: "2026-11-05", end: "2026-11-05", points: [] },
+    progress: null,
+  };
+}
+
 async function renderScreen() {
   return render(
     <SWRConfig
@@ -91,6 +119,9 @@ beforeEach(() => {
     if (path === "/habits/habit-1") return makeHabit();
     if (path === "/habits/habit-1/check-ins") return [] as CheckIn[];
     if (path === "/goals/habits/habit-1/progress") return makeProgress();
+    if (path.startsWith("/user/statistics/habits/habit-1/calendar"))
+      return makeCalendar();
+    if (path.startsWith("/user/statistics/habits/habit-1")) return makeStats();
     throw new Error(`Unexpected request: ${path}`);
   });
 });
@@ -164,5 +195,43 @@ describe("HabitDetailScreen", () => {
 
     await fireEvent.press(screen.getByText("Tentar novamente"));
     expect(await screen.findByText("Correr")).toBeTruthy();
+  });
+
+  it("shows the habit statistics for a personal habit", async () => {
+    const screen = await renderScreen();
+
+    expect(await screen.findByText("Estatísticas")).toBeTruthy();
+    expect(mockRequest).toHaveBeenCalledWith(
+      "/user/statistics/habits/habit-1?days=30",
+    );
+  });
+
+  it("does not ask for statistics of a group habit, which the API refuses", async () => {
+    mockRequest.mockImplementation(async (path: string) => {
+      if (path === "/habits/habit-1")
+        return {
+          ...makeHabit(),
+          author_user_id: null,
+          author_group_id: "g1",
+          group: { id: "g1", name: "Corrida da firma" },
+        };
+      if (path === "/habits/habit-1/check-ins") return [] as CheckIn[];
+      if (path === "/goals/habits/habit-1/progress") return makeProgress();
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    const screen = await renderScreen();
+
+    await screen.findByText("Ver no grupo");
+    expect(screen.queryByText("Estatísticas")).toBeNull();
+    expect(mockRequest).not.toHaveBeenCalledWith(
+      expect.stringContaining("/user/statistics/habits/"),
+    );
+  });
+
+  it("shows the calendar for a habit with a goal", async () => {
+    const screen = await renderScreen();
+
+    expect(await screen.findByText("Calendário")).toBeTruthy();
+    expect(screen.getByText("Novembro de 2026")).toBeTruthy();
   });
 });

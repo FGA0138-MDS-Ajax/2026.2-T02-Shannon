@@ -1,109 +1,137 @@
-import { Lucide } from "@react-native-vector-icons/lucide";
-import { useTransition } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import Button from "@/components/button";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import {
-  Avatar,
-  Card,
-  InfoRow,
-  Loading,
-  Screen,
-  ScreenHeader,
-} from "@/components/ui";
+  AccountActions,
+  ChangePasswordSheet,
+  EditAccountSheet,
+  ProfileHero,
+  ProfileSummary,
+} from "@/components/profile";
+import { HeroLayout, Loading, Notice } from "@/components/ui";
 import { theme } from "@/config/theme";
+import { confirmAction, useAsyncAction } from "@/hooks/useAsyncAction";
+import { useProfile } from "@/hooks/useProfile";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { useRefreshOnFocus } from "@/hooks/useRefreshOnFocus";
 import { useSession } from "@/hooks/useSession";
+
+interface SavedNotice {
+  title: string;
+  text: string;
+}
+
+const ACCOUNT_UPDATED: SavedNotice = {
+  title: "Conta atualizada",
+  text: "Seu perfil já está com os novos dados. Continue construindo seu ritmo.",
+};
+
+// A folha já avisou que os outros aparelhos saem; aqui basta confirmar
+const PASSWORD_UPDATED: SavedNotice = {
+  title: "Senha atualizada",
+  text: "Use a nova senha para entrar nos outros aparelhos.",
+};
+
+type OpenSheet = "account" | "password" | null;
 
 export default function UserScreen() {
   const { user, signOut } = useSession();
-  const [isLoggingOut, startLoggingOut] = useTransition();
+  const { data, status, refetch } = useProfile();
+  const { busy: signingOut, run } = useAsyncAction();
+  const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
+  const [notice, setNotice] = useState<SavedNotice>();
 
-  const handleLogout = () => {
-    startLoggingOut(async () => {
-      await signOut();
+  // Um check-in em outra aba muda a sequência e o total: recarrega ao voltar
+  useRefreshOnFocus(refetch);
+  const pull = usePullToRefresh(refetch);
+
+  // O aviso de "atualizada" vale para esta visita: some ao sair da aba
+  useFocusEffect(
+    useCallback(() => {
+      return () => setNotice(undefined);
+    }, []),
+  );
+
+  const closeSheet = () => setOpenSheet(null);
+
+  // Sai da conta só depois de confirmar, como as outras ações destrutivas
+  const handleSignOut = () => {
+    confirmAction({
+      title: "Sair da conta?",
+      message: "Você vai precisar entrar de novo neste aparelho.",
+      confirmLabel: "Sair",
+      destructive: true,
+      onConfirm: () => run("Não foi possível sair", signOut),
     });
   };
 
+  // Nome, username e e-mail vêm da sessão, que a folha já atualizou
+  const handleAccountSaved = () => {
+    closeSheet();
+    setNotice(ACCOUNT_UPDATED);
+  };
+
+  const handlePasswordSaved = () => {
+    closeSheet();
+    setNotice(PASSWORD_UPDATED);
+  };
+
+  // Só acontece no instante entre o login e a sessão chegar
   if (!user) {
     return (
-      <Screen>
-        <Loading fill />
-      </Screen>
+      <View style={styles.container}>
+        <Loading testID="user-loading" fill />
+      </View>
     );
   }
 
   return (
-    <Screen>
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
-      >
-        <ScreenHeader title="Usuário" />
+    <HeroLayout
+      testID="user-screen"
+      hero={<ProfileHero user={user} />}
+      refreshing={pull.refreshing}
+      onRefresh={pull.onRefresh}
+    >
+      {/* Fora do resumo: aparece mesmo se os números falharem */}
+      {notice && (
+        <Notice
+          testID="profile-notice"
+          announce
+          title={notice.title}
+          text={notice.text}
+          style={styles.notice}
+        />
+      )}
+      <ProfileSummary profile={data} status={status} onRetry={refetch} />
+      <AccountActions
+        onEditAccount={() => setOpenSheet("account")}
+        onChangePassword={() => setOpenSheet("password")}
+        onSignOut={handleSignOut}
+        signingOut={signingOut}
+      />
 
-        <Card style={styles.profile}>
-          <Avatar name={user.name || "U"} size={72} />
-          <Text style={styles.name}>{user.name}</Text>
-          <Text style={styles.username}>@{user.username}</Text>
-        </Card>
-
-        <Card style={styles.account}>
-          <Text style={styles.cardTitle}>Informações da conta</Text>
-          <View testID="user-name-row">
-            <InfoRow label="Nome" value={user.name} />
-          </View>
-          <View testID="user-email-row">
-            <InfoRow label="E-mail" value={user.email} />
-          </View>
-          <View testID="user-username-row">
-            <InfoRow label="Nome de usuário" value={user.username} last />
-          </View>
-        </Card>
-
-        <Button
-          testID="logout-button"
-          width="full"
-          onPress={handleLogout}
-          disabled={isLoggingOut}
-          prefix={
-            <Lucide name="log-out" size={18} color={theme.colors.surface} />
-          }
-        >
-          Sair
-        </Button>
-      </ScrollView>
-    </Screen>
+      <EditAccountSheet
+        visible={openSheet === "account"}
+        user={user}
+        onClose={closeSheet}
+        onSaved={handleAccountSaved}
+      />
+      <ChangePasswordSheet
+        visible={openSheet === "password"}
+        onClose={closeSheet}
+        onSaved={handlePasswordSaved}
+      />
+    </HeroLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: {
-    paddingBottom: 24,
+  // Mesmo fundo do HeroLayout, para não piscar quando a sessão chegar
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.hero,
   },
-  profile: {
-    alignItems: "center",
-    paddingVertical: 24,
-    marginBottom: 16,
-    gap: 4,
-  },
-  name: {
-    marginTop: 8,
-    fontFamily: theme.font.bold,
-    fontSize: 20,
-    color: theme.colors.text,
-    textAlign: "center",
-  },
-  username: {
-    fontFamily: theme.font.regular,
-    fontSize: 14,
-    color: theme.colors.muted,
-    textAlign: "center",
-  },
-  account: {
+  notice: {
     marginBottom: 24,
-  },
-  cardTitle: {
-    fontFamily: theme.font.semiBold,
-    fontSize: 15,
-    color: theme.colors.text,
-    marginBottom: 4,
   },
 });

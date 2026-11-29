@@ -34,6 +34,7 @@ from app.photos.exceptions import (
 from app.photos.processing import InvalidImageError, UnsupportedImageError
 from app.photos.responses import RESPONSES_PHOTO_DELETE, RESPONSES_PHOTO_PUT
 from app.photos.schemas import CheckInPhotoPublic
+from app.rate_limit import limit_from, limiter, user_key
 from app.storage.base import StorageError
 
 photos_router = APIRouter(tags=["check-ins"])
@@ -68,6 +69,7 @@ def _check_content_length(request: Request) -> None:
   ),
   responses=RESPONSES_PHOTO_PUT,
 )
+@limiter.limit(limit_from("RATE_LIMIT_PHOTO"), key_func=user_key)
 async def put_check_in_photo(
   db: SessionDep,
   check_in_id: UUID,

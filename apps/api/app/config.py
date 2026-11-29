@@ -1,6 +1,7 @@
 from typing import Literal, Self
 
-from pydantic import model_validator
+from limits import parse_many
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,7 +26,13 @@ class Settings(BaseSettings):
   ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
   REFRESH_TOKEN_EXPIRE_DAYS: int = 7
   JWT_ALGORITHM: str = "HS256"
-  JWT_SECRET_KEY: str
+  # HS256 pede um segredo longo: abaixo de 32 caracteres fica fácil de quebrar.
+  JWT_SECRET_KEY: str = Field(min_length=32)
+
+  # Definida pela própria Vercel em cada deploy ("production", "preview"...).
+  VERCEL_ENV: str = ""
+  # Reabre /docs, /redoc e /openapi.json em produção
+  ENABLE_DOCS: bool = False
 
   # Armazenamento de fotos (FOTO-2). `memory` serve para rodar sem credenciais.
   storage_backend: Literal["r2", "memory"] = "memory"
@@ -34,6 +41,41 @@ class Settings(BaseSettings):
   r2_secret_access_key: str | None = None
   r2_bucket_name: str | None = None
   photo_url_expire_minutes: int = 30
+
+  # Rate limit (SEC-2a). `memory://` conta por instância; produção usa o Redis
+  # compartilhado (`rediss://...`, SEC-2b). Formato dos limites: "5/minute;20/hour".
+  RATE_LIMIT_ENABLED: bool = True
+  RATE_LIMIT_STORAGE_URI: str = "memory://"
+  RATE_LIMIT_LOGIN_IP: str = "60/minute;600/hour"
+  RATE_LIMIT_LOGIN_ACCOUNT: str = "5/minute;20/hour"
+  RATE_LIMIT_SIGNUP: str = "30/minute;200/hour"
+  RATE_LIMIT_REFRESH: str = "120/minute"
+  RATE_LIMIT_PASSWORD: str = "5/15minutes"
+  RATE_LIMIT_PHOTO: str = "10/minute"
+  RATE_LIMIT_GROUP_INVITE: str = "10/minute"
+
+  @field_validator(
+    "RATE_LIMIT_LOGIN_IP",
+    "RATE_LIMIT_LOGIN_ACCOUNT",
+    "RATE_LIMIT_SIGNUP",
+    "RATE_LIMIT_REFRESH",
+    "RATE_LIMIT_PASSWORD",
+    "RATE_LIMIT_PHOTO",
+    "RATE_LIMIT_GROUP_INVITE",
+  )
+  @classmethod
+  def _validate_rate_limit(cls, value: str) -> str:
+    """Recusa limite mal escrito na inicialização.
+
+    Sem isto, o slowapi só registraria um erro no log e deixaria a rota sem limite.
+    """
+    try:
+      parse_many(value)
+    except ValueError:
+      raise ValueError(
+        f'Limite inválido: "{value}". Use o formato "5/minute;20/hour".'
+      ) from None
+    return value
 
   @model_validator(mode="after")
   def _require_r2_settings(self) -> Self:
@@ -53,6 +95,16 @@ class Settings(BaseSettings):
           f"STORAGE_BACKEND=r2 exige as variáveis: {', '.join(missing)}."
         )
     return self
+
+  @model_validator(mode="after")
+  def _require_cors_in_production(self) -> Self:
+    if self.is_production and self.cors_origins_list == ["*"]:
+      raise ValueError('CORS_ORIGINS é obrigatória em produção e não pode ser "*".')
+    return self
+
+  @property
+  def is_production(self) -> bool:
+    return self.VERCEL_ENV == "production"
 
   @property
   def database_url_sync(self) -> str:

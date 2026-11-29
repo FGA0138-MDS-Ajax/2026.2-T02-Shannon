@@ -5,7 +5,12 @@ import { formatPercent, NO_DATA_LABEL } from "./format";
 
 // Cartões da "Visão geral". Só exibem números calculados pela API.
 
-export function CheckInsCard({ data }: { data: UserStatistics }) {
+// Também serve às estatísticas de um hábito, que têm os mesmos dois campos
+export function CheckInsCard({
+  data,
+}: {
+  data: Pick<UserStatistics, "check_ins" | "mode">;
+}) {
   const { month, week } = data.check_ins;
   // `mode` muda o que é "semana" e "mês": calendário ou últimos 7/30 dias
   const isCalendar = data.mode === "calendar";

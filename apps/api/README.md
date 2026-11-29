@@ -106,7 +106,12 @@ Além das variáveis de autenticação e do R2 (ver `.env.example`), produção 
 |---|---|
 | `DATABASE_URL` | URL do Neon **com `-pooler`** e `sslmode=require`, usada pela API em execução (com `pool_pre_ping=True` para reconexão após suspensão do Neon). |
 | `DIRECT_DATABASE_URL` | URL direta do Neon (**sem `-pooler`**, com `sslmode=require`), usada pelo Alembic nas migrações em produção. Localmente é opcional (fallback para `DATABASE_URL`). |
-| `CORS_ORIGINS` | Origens permitidas no CORS separadas por vírgula, sem barra no final (ex.: endereço da PWA na Vercel). Vazio localmente mantém `["*"]`. |
+| `CORS_ORIGINS` | **Obrigatória em produção.** Origens permitidas no CORS separadas por vírgula, sem barra no final (ex.: endereço da PWA na Vercel). Vazia ou `*` em produção impede a API de iniciar; localmente e em preview, vazio mantém `["*"]`. |
+| `JWT_SECRET_KEY` | Segredo de assinatura dos JWT, com **no mínimo 32 caracteres** (gere com `python -c "import secrets; print(secrets.token_urlsafe(48))"`). |
+| `ENABLE_DOCS` | Opcional. Com `true`, reabre `/docs`, `/redoc` e `/openapi.json` em produção (ex.: apresentações). Mantenha desligada no uso normal. |
+| `VERCEL_ENV` | Definida pela própria Vercel (`production`, `preview`...). **Não cadastre manualmente.** Com `production`, a API exige `CORS_ORIGINS` e fecha a documentação. |
+
+> Em produção a API **recusa iniciar** se `CORS_ORIGINS` estiver vazia ou for `*`, ou se `JWT_SECRET_KEY` tiver menos de 32 caracteres. Se a API não subir após um deploy, confira essas variáveis no escopo **Production** do projeto na Vercel.
 
 ### Fluxo de migrações em produção
 
@@ -115,6 +120,28 @@ Além das variáveis de autenticação e do R2 (ver `.env.example`), produção 
 - Se a migração falhar, o build é interrompido sem publicar a nova versão.
 - Migrações já aplicadas no banco **não são desfeitas** ao fazer rollback de código na Vercel.
 - A publicação é disparada manualmente via [`scripts/deploy.sh`](../../scripts/deploy.sh) (sem conectar o repositório Git na Vercel).
+
+---
+
+## 🚦 Rate limit
+
+As rotas sensíveis respondem **429** com `{"detail": "Muitas tentativas. Tente novamente em N segundos."}` e o cabeçalho `Retry-After` quando um cliente passa do limite (`app/rate_limit.py`, biblioteca [slowapi](https://slowapi.readthedocs.io/)).
+
+| Rota | Conta por | Variável | Padrão |
+|---|---|---|---|
+| `POST /auth/login` (só senha errada conta; login certo zera) | conta (`login`) | `RATE_LIMIT_LOGIN_ACCOUNT` | `5/minute;20/hour` |
+| `POST /auth/login` | IP | `RATE_LIMIT_LOGIN_IP` | `60/minute;600/hour` |
+| `POST /auth/signup` | IP | `RATE_LIMIT_SIGNUP` | `30/minute;200/hour` |
+| `POST /auth/refresh` | IP | `RATE_LIMIT_REFRESH` | `120/minute` |
+| `PUT /auth/session/me/password` | usuário | `RATE_LIMIT_PASSWORD` | `5/15minutes` |
+| `PUT /check-ins/{id}/photo` | usuário | `RATE_LIMIT_PHOTO` | `10/minute` |
+| `POST /groups/join` e `GET /groups/invite/{code}` | usuário | `RATE_LIMIT_GROUP_INVITE` | `10/minute` |
+
+- **IP**: primeiro valor do `X-Forwarded-For`, que a Vercel sobrescreve (o cliente não consegue falsificar). Vários aparelhos na mesma rede (Wi-Fi da faculdade, 4G) dividem o mesmo IP, por isso esses limites são folgados e a proteção forte do login é **por conta**.
+- **Usuário**: o `sub` do access token (com assinatura conferida), então pessoas na mesma rede não se bloqueiam.
+- **Contador** (`RATE_LIMIT_STORAGE_URI`): `memory://` localmente e na CI. Em produção use o Redis do Upstash (`rediss://...`, issue SEC-2b); com `memory://` cada instância da Vercel conta separado e a API registra um aviso no log. Se o Redis cair, a API continua respondendo e passa a contar na memória.
+- **Ajustes**: mude a variável do limite e faça um novo deploy. `RATE_LIMIT_ENABLED=false` desliga tudo (só em emergência; lembre de religar). Um limite em formato inválido impede a API de iniciar.
+- **Testes**: a suíte roda com o limite desligado (fixture `disable_rate_limit`); os testes de rate limit usam a fixture `rate_limit`. `tests/rate_limit/test_rate_limit_redis.py` sobe um Redis descartável (Docker).
 
 ---
 
@@ -252,6 +279,8 @@ O FastAPI gera automaticamente documentações interativas da API:
 - **Swagger UI:** [http://localhost:8000/docs](http://localhost:8000/docs)
 - **ReDoc:** [http://localhost:8000/redoc](http://localhost:8000/redoc)
 - **Healthcheck:** `GET http://localhost:8000/` (retorna `"OK"`)
+
+> Em **produção** (`VERCEL_ENV=production`), `/docs`, `/redoc` e `/openapi.json` ficam desligados e respondem 404. Para reabri-los temporariamente (ex.: apresentações), cadastre `ENABLE_DOCS=true` na Vercel e faça um novo deploy; remova a variável depois.
 
 ---
 
