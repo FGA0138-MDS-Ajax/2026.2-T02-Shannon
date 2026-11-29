@@ -8,8 +8,10 @@ import useFonts from "@/hooks/useFonts";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// Rota de reserva do Stack: quem abre "/" sem sessão cai aqui. Sem âncora, o
+// Stack pegava a primeira rota em ordem alfabética, "(auth)", que não tem tela.
 export const unstable_settings = {
-  anchor: "index",
+  anchor: "welcome",
 };
 
 function RootNavigation() {
@@ -31,14 +33,17 @@ function RootNavigation() {
       {/* Base do app: ícones escuros. As telas de cabeçalho escuro
           (HeroLayout) põem a clara por cima enquanto estão na frente. */}
       <StatusBar style="dark" />
+      {/* Quando uma proteção fecha (login ou Sair), o `redirectTo` diz para
+          onde ir: sem ele, o Stack escolhe sozinho e caía em "/(auth)", que
+          não tem tela. Cada endereço tem uma tela só: "/" é o Painel e as
+          boas-vindas ficam em "/welcome", então não há ida e volta. */}
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-
-        <Stack.Protected guard={!!session}>
+        <Stack.Protected guard={!!session} redirectTo="/welcome">
           <Stack.Screen name="(app)" />
         </Stack.Protected>
 
-        <Stack.Protected guard={!session}>
+        <Stack.Protected guard={!session} redirectTo="/">
+          <Stack.Screen name="welcome" />
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>

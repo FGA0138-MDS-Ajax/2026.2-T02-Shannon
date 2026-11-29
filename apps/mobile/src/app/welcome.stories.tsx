@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-native";
-import Index from "./index";
+import Index from "./welcome";
 
 const meta: Meta<typeof Index> = {
-  title: "Screens/Index",
+  title: "Screens/Welcome",
   component: Index,
 };
 
