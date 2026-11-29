@@ -1,6 +1,7 @@
+import Alert from "@blazejkustra/react-native-alert";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Button from "@/components/button";
 import { FormScroll } from "@/components/forms/form-scroll";
 import GoalPicker from "@/components/goal-picker";

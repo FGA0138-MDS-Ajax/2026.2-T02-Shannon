@@ -26,7 +26,18 @@ export interface InputProps extends TextInputProps {
 
 const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(
   (
-    { label, error, hint, icon, secureTextEntry, multiline, style, ...props },
+    {
+      label,
+      error,
+      hint,
+      icon,
+      secureTextEntry,
+      multiline,
+      style,
+      onFocus,
+      onBlur,
+      ...props
+    },
     ref,
   ) => {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -60,8 +71,14 @@ const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(
             multiline={multiline}
             style={[styles.input, multiline && styles.multiline, style]}
             secureTextEntry={isSecure}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
+            onFocus={(event) => {
+              setIsFocused(true);
+              onFocus?.(event);
+            }}
+            onBlur={(event) => {
+              setIsFocused(false);
+              onBlur?.(event);
+            }}
             autoCapitalize="none"
             {...props}
           />
