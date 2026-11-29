@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import Input from "@/components/input";
 import {
   Card,
@@ -44,6 +44,7 @@ export default function StatisticsFilters({
   }, [days]);
 
   const typedDays = Number(daysText);
+  const applyTypedDays = () => onChange({ mode, days: typedDays });
   const localError =
     daysText !== "" && !isValidDays(typedDays)
       ? `Escolha entre ${MIN_DAYS} e ${MAX_DAYS} dias.`
@@ -78,7 +79,12 @@ export default function StatisticsFilters({
               keyboardType="number-pad"
               value={daysText}
               onChangeText={setDaysText}
-              onEndEditing={() => onChange({ mode, days: typedDays })}
+              onEndEditing={applyTypedDays}
+              // O react-native-web não dispara o onEndEditing
+              {...(Platform.OS === "web" && {
+                onBlur: applyTypedDays,
+                onSubmitEditing: applyTypedDays,
+              })}
               // O erro da API (422) tem prioridade sobre a validação local
               error={errors?.days ?? localError}
             />
