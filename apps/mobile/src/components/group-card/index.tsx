@@ -1,7 +1,7 @@
 import { Lucide } from "@react-native-vector-icons/lucide";
 import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { groupRoleLabels } from "@/config/group-labels";
+import { groupRoleLabels, groupStatusLabels } from "@/config/group-labels";
 import { theme } from "@/config/theme";
 import type { GroupListItem } from "@/services/types/groups";
 
@@ -87,13 +87,20 @@ export default function GroupCard({ group, onPress }: GroupCardProps) {
         <View style={[styles.icon, { backgroundColor: tone.chip }]}>
           <Lucide name="users" size={20} color={tone.text} />
         </View>
-        {group.my_role === "admin" && (
+        <View style={styles.badges}>
           <View style={[styles.badge, { backgroundColor: tone.chip }]}>
             <Text style={[styles.badgeText, { color: tone.text }]}>
-              {groupRoleLabels.admin}
+              {groupStatusLabels[group.status]}
             </Text>
           </View>
-        )}
+          {group.my_role === "admin" && (
+            <View style={[styles.badge, { backgroundColor: tone.chip }]}>
+              <Text style={[styles.badgeText, { color: tone.text }]}>
+                {groupRoleLabels.admin}
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
 
       <View>
@@ -154,6 +161,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
+  },
+  badges: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    gap: 6,
+    flexShrink: 1,
   },
   icon: {
     width: 40,
