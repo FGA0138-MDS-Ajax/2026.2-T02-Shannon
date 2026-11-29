@@ -1,5 +1,5 @@
+import Alert from "@blazejkustra/react-native-alert";
 import { useTransition } from "react";
-import { Alert } from "react-native";
 import { getErrorMessage } from "@/services/api-errors";
 
 export interface ConfirmOptions {
