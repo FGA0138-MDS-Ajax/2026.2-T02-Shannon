@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 from testcontainers.community.postgres import PostgresContainer
 
 from app.auth.models import User
@@ -21,8 +21,8 @@ from app.habits.models import Habit, HabitCategory, HabitStatus
 from app.habits.service import APP_TIMEZONE, today
 from app.main import app
 from app.rate_limit import limiter
-from app.storage.dependencies import get_storage
 from tests.support.db import db_connection
+from tests.support.reset import clean_database, clear_memory_storage
 
 
 @pytest.fixture(scope="session")
@@ -73,28 +73,13 @@ def rate_limit() -> Iterator[None]:
 def clear_storage() -> Iterator[None]:
   """Esvazia o armazenamento em memória entre os testes."""
   yield
-  storage = get_storage()
-  if hasattr(storage, "clear"):
-    storage.clear()
+  clear_memory_storage()
 
 
 @pytest.fixture(autouse=True)
 def run_before(connection_url: str) -> Iterator[None]:
-  engine = db_connection(connection_url)
-
-  SQLModel.metadata.create_all(engine)
-
-  try:
+  with clean_database(connection_url):
     yield
-  finally:
-    tables = ", ".join(
-      engine.dialect.identifier_preparer.format_table(table)
-      for table in SQLModel.metadata.sorted_tables
-    )
-    if tables:
-      with engine.begin() as connection:
-        connection.exec_driver_sql(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE")
-    engine.dispose()
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +9,7 @@ from app.checkins.models import CheckIn, CheckInHabit
 from app.group.exceptions import MSG_GROUP_NOT_FOUND, MSG_INVALID_CURSOR
 from app.habits.exceptions import MSG_HABIT_FINISHED
 from app.habits.models import HabitStatus
+from app.habits.service import today
 from tests.conftest import at_noon
 
 
@@ -38,6 +39,28 @@ def test_member_checks_in_on_group_habit_and_gets_own_progress(
   assert body["user_id"] == str(user.id)
   assert body["habit_ids"] == [str(habit.id)]
   assert [item["habit_id"] for item in body["progress"]] == [str(habit.id)]
+
+
+def test_group_check_in_progress_matches_list_and_goal_progress(
+  client: TestClient,
+  user,
+  auth_headers,
+  group_factory,
+  group_habit_factory,
+  check_in_factory,
+) -> None:
+  # `today()` real: o `POST /check-ins` grava com o `now()` do banco.
+  group = group_factory(admin=user)
+  habit = group_habit_factory(group, starts_on=today() - timedelta(days=7))
+  check_in_factory(habit, user=user, created_at=at_noon(today() - timedelta(days=1)))
+
+  posted = _post(client, auth_headers, habit).json()["progress"]
+  listed = client.get("/habits", headers=auth_headers).json()
+  from_list = next(item for item in listed if item["id"] == str(habit.id))
+  from_goal = client.get(f"/goals/habits/{habit.id}/progress", headers=auth_headers)
+
+  assert posted[0]["status"] == "completed"
+  assert posted == [from_list["progress"]] == [from_goal.json()]
 
 
 def test_non_member_cannot_check_in_and_nothing_is_saved(

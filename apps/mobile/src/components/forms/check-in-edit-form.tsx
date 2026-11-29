@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Button from "@/components/button";
+import { FormScroll } from "@/components/forms/form-scroll";
 import { ErrorBanner } from "@/components/ui";
 import { getFormErrors } from "@/services/api-errors";
 import { updateCheckIn } from "@/services/check-ins-api";
@@ -64,34 +65,25 @@ export function CheckInEditForm({ checkIn }: { checkIn: CheckIn }) {
   };
 
   return (
-    <View style={styles.form}>
+    <FormScroll>
       {formError && <ErrorBanner message={formError} />}
-
-      <ScrollView style={styles.fields} keyboardShouldPersistTaps="handled">
-        <CheckInFields
-          values={values}
-          errors={fieldErrors}
-          onChange={setValues}
-        />
-      </ScrollView>
+      <CheckInFields
+        values={values}
+        errors={fieldErrors}
+        onChange={setValues}
+      />
 
       <View style={styles.actions}>
         <Button width="full" disabled={submitting} onPress={handleSubmit}>
           {submitting ? "Salvando..." : "Salvar"}
         </Button>
       </View>
-    </View>
+    </FormScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  form: {
-    flex: 1,
-  },
-  fields: {
-    flex: 1,
-  },
   actions: {
-    paddingVertical: 12,
+    marginTop: 8,
   },
 });

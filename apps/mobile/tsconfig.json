@@ -13,6 +13,7 @@
     "**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts",
-    "types/css.d.ts"
+    "types/css.d.ts",
+    "types/svg.d.ts"
   ]
 }

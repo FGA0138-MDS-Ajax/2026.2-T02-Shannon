@@ -1,10 +1,11 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Button from "@/components/button";
 import {
   type CheckInFieldErrors,
   CheckInFields,
   type CheckInFieldValues,
 } from "@/components/forms/check-in-fields";
+import { FormScroll } from "@/components/forms/form-scroll";
 import { ErrorBanner } from "@/components/ui";
 import { theme } from "@/config/theme";
 import PhotoField, { type PhotoFieldProps } from "./photo-field";
@@ -32,16 +33,10 @@ export default function DetailsStep({
   photo,
 }: DetailsStepProps) {
   return (
-    <>
+    <FormScroll>
       {formError && <ErrorBanner message={formError} />}
-
-      <ScrollView
-        contentContainerStyle={styles.form}
-        keyboardShouldPersistTaps="handled"
-      >
-        <CheckInFields values={values} errors={errors} onChange={onChange} />
-        <PhotoField {...photo} disabled={submitting} />
-      </ScrollView>
+      <CheckInFields values={values} errors={errors} onChange={onChange} />
+      <PhotoField {...photo} disabled={submitting} />
 
       <View style={styles.footer}>
         <Text style={styles.count}>
@@ -56,19 +51,16 @@ export default function DetailsStep({
           {submitting ? "Enviando..." : "Enviar"}
         </Button>
       </View>
-    </>
+    </FormScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  form: {
-    paddingVertical: 16,
-  },
   footer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 12,
+    marginTop: 16,
   },
   count: {
     fontFamily: theme.font.regular,

@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { StyleSheet, View } from "react-native";
 import useSWR from "swr";
 import Button from "@/components/button";
 import { HabitForm, type HabitFormValues } from "@/components/forms/habit-form";
@@ -64,6 +63,15 @@ export default function EditHabitScreen() {
         submitLabel="Salvar"
         submittingLabel="Salvando..."
         onSubmit={handleSubmit}
+        secondaryAction={
+          <Button
+            variant="secondary"
+            width="full"
+            onPress={() => router.push(`/habits/${id}/goal`)}
+          >
+            Editar meta
+          </Button>
+        }
       />
     );
   };
@@ -82,21 +90,6 @@ export default function EditHabitScreen() {
       >
         {renderContent}
       </QueryState>
-      <View style={styles.goal}>
-        <Button
-          variant="secondary"
-          width="full"
-          onPress={() => router.push(`/habits/${id}/goal`)}
-        >
-          Editar meta
-        </Button>
-      </View>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  goal: {
-    marginBottom: 8,
-  },
-});

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import useSWR from "swr";
 import Button from "@/components/button";
+import { FormScroll } from "@/components/forms/form-scroll";
 import Input from "@/components/input";
 import {
   Badge,
@@ -79,64 +80,66 @@ export default function JoinGroupScreen() {
         action={<HeaderAction label="Cancelar" onPress={() => router.back()} />}
       />
 
-      {error && <ErrorBanner testID="join-error" message={error} />}
+      <FormScroll>
+        {error && <ErrorBanner testID="join-error" message={error} />}
 
-      <Input
-        testID="invite-code-input"
-        label="Código de convite"
-        placeholder="ex: K7P4-M9X2"
-        value={code}
-        onChangeText={handleCodeChange}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={12}
-        onSubmitEditing={handlePreview}
-      />
+        <Input
+          testID="invite-code-input"
+          label="Código de convite"
+          placeholder="ex: K7P4-M9X2"
+          value={code}
+          onChangeText={handleCodeChange}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={12}
+          onSubmitEditing={handlePreview}
+        />
 
-      {preview && (
-        <Card testID="group-preview" style={styles.preview}>
-          <View style={styles.previewHeader}>
-            <Text style={styles.previewName}>{preview.name}</Text>
-            <Badge
-              label={groupStatusLabels[preview.status]}
-              tone={groupStatusTones[preview.status]}
-            />
-          </View>
-          <Text style={styles.previewDetails}>
-            {preview.members_count}/{GROUP_MAX_MEMBERS} integrantes
-          </Text>
-        </Card>
-      )}
-
-      <View style={styles.actions}>
-        {preview && isMember ? (
-          <Button
-            testID="open-group-button"
-            width="full"
-            onPress={() => router.replace(`/groups/${preview.id}`)}
-          >
-            Você já participa · Abrir grupo
-          </Button>
-        ) : preview ? (
-          <Button
-            testID="join-button"
-            width="full"
-            disabled={loading || preview.status === "ended"}
-            onPress={handleJoin}
-          >
-            {loading ? "Entrando..." : "Entrar no grupo"}
-          </Button>
-        ) : (
-          <Button
-            testID="preview-button"
-            width="full"
-            disabled={loading || !isCodeFilled}
-            onPress={handlePreview}
-          >
-            {loading ? "Buscando..." : "Buscar grupo"}
-          </Button>
+        {preview && (
+          <Card testID="group-preview" style={styles.preview}>
+            <View style={styles.previewHeader}>
+              <Text style={styles.previewName}>{preview.name}</Text>
+              <Badge
+                label={groupStatusLabels[preview.status]}
+                tone={groupStatusTones[preview.status]}
+              />
+            </View>
+            <Text style={styles.previewDetails}>
+              {preview.members_count}/{GROUP_MAX_MEMBERS} integrantes
+            </Text>
+          </Card>
         )}
-      </View>
+
+        <View style={styles.actions}>
+          {preview && isMember ? (
+            <Button
+              testID="open-group-button"
+              width="full"
+              onPress={() => router.replace(`/groups/${preview.id}`)}
+            >
+              Você já participa · Abrir grupo
+            </Button>
+          ) : preview ? (
+            <Button
+              testID="join-button"
+              width="full"
+              disabled={loading || preview.status === "ended"}
+              onPress={handleJoin}
+            >
+              {loading ? "Entrando..." : "Entrar no grupo"}
+            </Button>
+          ) : (
+            <Button
+              testID="preview-button"
+              width="full"
+              disabled={loading || !isCodeFilled}
+              onPress={handlePreview}
+            >
+              {loading ? "Buscando..." : "Buscar grupo"}
+            </Button>
+          )}
+        </View>
+      </FormScroll>
     </Screen>
   );
 }
@@ -163,6 +166,6 @@ const styles = StyleSheet.create({
     color: theme.colors.muted,
   },
   actions: {
-    marginTop: "auto",
+    marginTop: 8,
   },
 });
