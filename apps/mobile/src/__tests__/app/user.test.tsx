@@ -147,6 +147,17 @@ describe("UserScreen", () => {
     expect(screen.getByDisplayValue("joao@example.com")).toBeTruthy();
   });
 
+  it("opens the change password sheet", async () => {
+    mockProfile("success", profile);
+
+    const screen = await render(<UserScreen />);
+    await fireEvent.press(screen.getByTestId("change-password-button"));
+
+    expect(
+      screen.getByText("Uma nova senha para cuidar da sua conta."),
+    ).toBeTruthy();
+  });
+
   it("calls signOut when pressing the logout button", async () => {
     mockProfile("success", profile);
     mockSignOut.mockResolvedValueOnce(undefined);

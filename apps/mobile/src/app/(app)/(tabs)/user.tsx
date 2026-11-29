@@ -3,6 +3,7 @@ import { useCallback, useState, useTransition } from "react";
 import { StyleSheet, View } from "react-native";
 import {
   AccountActions,
+  ChangePasswordSheet,
   EditAccountSheet,
   ProfileHero,
   type ProfileNotice,
@@ -20,7 +21,12 @@ const ACCOUNT_UPDATED: ProfileNotice = {
   text: "Seu perfil já está com os novos dados. Continue construindo seu ritmo.",
 };
 
-type OpenSheet = "account" | null;
+const PASSWORD_UPDATED: ProfileNotice = {
+  title: "Senha atualizada",
+  text: "Você continua logado neste aparelho. Nos outros, entre de novo com a nova senha.",
+};
+
+type OpenSheet = "account" | "password" | null;
 
 export default function UserScreen() {
   const { user, signOut } = useSession();
@@ -53,6 +59,11 @@ export default function UserScreen() {
     refetch();
   };
 
+  const handlePasswordSaved = () => {
+    setOpenSheet(null);
+    setNotice(PASSWORD_UPDATED);
+  };
+
   // Só acontece no instante entre o login e a sessão chegar
   if (!user) {
     return (
@@ -77,6 +88,7 @@ export default function UserScreen() {
       />
       <AccountActions
         onEditAccount={() => setOpenSheet("account")}
+        onChangePassword={() => setOpenSheet("password")}
         onSignOut={handleLogout}
         signingOut={isLoggingOut}
       />
@@ -86,6 +98,11 @@ export default function UserScreen() {
         user={user}
         onClose={() => setOpenSheet(null)}
         onSaved={handleAccountSaved}
+      />
+      <ChangePasswordSheet
+        visible={openSheet === "password"}
+        onClose={() => setOpenSheet(null)}
+        onSaved={handlePasswordSaved}
       />
     </HeroLayout>
   );

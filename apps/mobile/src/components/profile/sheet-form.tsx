@@ -32,6 +32,24 @@ export function FormError({ message }: { message: string }) {
   );
 }
 
+/** Cartão verde de aviso dentro da folha (ex.: o que vai acontecer). */
+export function SheetNotice({
+  title,
+  text,
+  testID,
+}: {
+  title: string;
+  text: string;
+  testID?: string;
+}) {
+  return (
+    <View testID={testID} style={styles.notice}>
+      <Text style={styles.noticeTitle}>{title}</Text>
+      <Text style={styles.noticeText}>{text}</Text>
+    </View>
+  );
+}
+
 export interface FormButtonsProps {
   submitLabel: string;
   onSubmit: () => void;
@@ -121,6 +139,24 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     color: theme.colors.danger,
+  },
+  notice: {
+    gap: 8,
+    padding: 16,
+    marginBottom: 20,
+    borderRadius: theme.radius.lg,
+    backgroundColor: theme.colors.successSoft,
+  },
+  noticeTitle: {
+    fontFamily: theme.font.semiBold,
+    fontSize: 15,
+    color: theme.colors.text,
+  },
+  noticeText: {
+    fontFamily: theme.font.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: theme.colors.textSecondary,
   },
   buttons: {
     gap: 10,

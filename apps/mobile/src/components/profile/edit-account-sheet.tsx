@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
 import Input from "@/components/input";
 import { Sheet } from "@/components/ui";
-import { theme } from "@/config/theme";
 import { useSession } from "@/hooks/useSession";
 import { updateAccount } from "@/services/account-api";
 import type { UserPublic } from "@/services/types/auth";
@@ -17,7 +15,7 @@ import {
   normalizeAccount,
   validateAccount,
 } from "@/utils/account-form";
-import { FormButtons, FormError, SheetTitle } from "./sheet-form";
+import { FormButtons, FormError, SheetNotice, SheetTitle } from "./sheet-form";
 
 export interface EditAccountSheetProps {
   visible: boolean;
@@ -234,14 +232,11 @@ function ConfirmUsername({
         title="Mudar seu username?"
         subtitle="Confira antes de continuar."
       />
-      <View testID="confirm-username" style={styles.notice}>
-        <Text style={styles.noticeTitle}>
-          @{from} → @{to}
-        </Text>
-        <Text style={styles.noticeText}>
-          Seu username antigo fica livre para outra pessoa. Continuar?
-        </Text>
-      </View>
+      <SheetNotice
+        testID="confirm-username"
+        title={`@${from} → @${to}`}
+        text="Seu username antigo fica livre para outra pessoa. Continuar?"
+      />
       <FormButtons
         submitLabel="Continuar"
         cancelLabel="Voltar para edição"
@@ -252,24 +247,3 @@ function ConfirmUsername({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  notice: {
-    gap: 8,
-    padding: 16,
-    marginBottom: 20,
-    borderRadius: theme.radius.lg,
-    backgroundColor: theme.colors.successSoft,
-  },
-  noticeTitle: {
-    fontFamily: theme.font.semiBold,
-    fontSize: 15,
-    color: theme.colors.text,
-  },
-  noticeText: {
-    fontFamily: theme.font.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: theme.colors.textSecondary,
-  },
-});
