@@ -18,47 +18,47 @@
   "rewrites": [
     {
       "source": "/groups/:id/habits/create",
-      "destination": "/groups/[id]/habits/create.html"
+      "destination": "/groups/[id]/habits/create"
     },
     {
       "source": "/groups/:id/habits/:habitId/edit",
-      "destination": "/groups/[id]/habits/[habitId]/edit.html"
+      "destination": "/groups/[id]/habits/[habitId]/edit"
     },
     {
       "source": "/groups/:id/habits/:habitId",
-      "destination": "/groups/[id]/habits/[habitId].html"
+      "destination": "/groups/[id]/habits/[habitId]"
     },
     {
       "source": "/groups/:id/edit",
-      "destination": "/groups/[id]/edit.html"
+      "destination": "/groups/[id]/edit"
     },
     {
       "source": "/groups/:id",
-      "destination": "/groups/[id].html"
+      "destination": "/groups/[id]"
     },
     {
       "source": "/habits/:id/edit",
-      "destination": "/habits/[id]/edit.html"
+      "destination": "/habits/[id]/edit"
     },
     {
       "source": "/habits/:id/goal",
-      "destination": "/habits/[id]/goal.html"
+      "destination": "/habits/[id]/goal"
     },
     {
       "source": "/habits/:id",
-      "destination": "/habits/[id].html"
+      "destination": "/habits/[id]"
     },
     {
       "source": "/check-ins/:id/edit",
-      "destination": "/check-ins/[id]/edit.html"
+      "destination": "/check-ins/[id]/edit"
     },
     {
       "source": "/check-ins/:id",
-      "destination": "/check-ins/[id].html"
+      "destination": "/check-ins/[id]"
     },
     {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/"
     }
   ]
 }

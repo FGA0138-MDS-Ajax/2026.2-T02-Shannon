@@ -49,12 +49,13 @@ export default function LoginScreen() {
       footer={{
         text: "Não tem uma conta?",
         linkLabel: "Cadastre-se",
-        onPress: () => router.push("/(auth)/signup"),
+        onPress: () => router.replace("/(auth)/signup"),
       }}
     >
       <Input
         label="Usuário ou E-mail"
-        placeholder="seu_usuario ou email@exemplo.com"
+        icon="user"
+        placeholder="Seu usuário ou e-mail"
         value={login}
         onChangeText={setLogin}
         autoComplete="username"
@@ -63,6 +64,7 @@ export default function LoginScreen() {
 
       <Input
         label="Senha"
+        icon="lock"
         placeholder="Digite sua senha"
         value={password}
         onChangeText={setPassword}

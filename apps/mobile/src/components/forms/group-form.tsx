@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button from "@/components/button";
 import DateField from "@/components/date-field";
+import { FormScroll } from "@/components/forms/form-scroll";
 import Input from "@/components/input";
 import { ErrorBanner } from "@/components/ui";
 import {
@@ -86,71 +87,68 @@ export function GroupForm({
   };
 
   return (
-    <View style={styles.container}>
+    <FormScroll>
       {formError && <ErrorBanner message={formError} />}
+      <Input
+        testID="group-name-input"
+        label="Nome"
+        placeholder="ex: Corrida matinal"
+        value={name}
+        onChangeText={setName}
+        autoCapitalize="sentences"
+        maxLength={100}
+        error={fieldErrors.name}
+      />
 
-      <ScrollView keyboardShouldPersistTaps="handled">
-        <Input
-          testID="group-name-input"
-          label="Nome"
-          placeholder="ex: Corrida matinal"
-          value={name}
-          onChangeText={setName}
-          autoCapitalize="sentences"
-          maxLength={100}
-          error={fieldErrors.name}
-        />
+      <Input
+        testID="group-description-input"
+        label="Descrição (opcional)"
+        placeholder="Qual é o objetivo do grupo?"
+        value={description}
+        onChangeText={setDescription}
+        autoCapitalize="sentences"
+        multiline
+        maxLength={500}
+        error={fieldErrors.description}
+      />
 
-        <Input
-          testID="group-description-input"
-          label="Descrição (opcional)"
-          placeholder="Qual é o objetivo do grupo?"
-          value={description}
-          onChangeText={setDescription}
-          autoCapitalize="sentences"
-          multiline
-          maxLength={500}
-          error={fieldErrors.description}
-        />
-
-        <View style={styles.field}>
-          <Text style={styles.label}>Critério do ranking</Text>
-          <View style={styles.options} accessibilityRole="radiogroup">
-            {CRITERIA.map((value) => {
-              const isSelected = value === criterion;
-              return (
-                <Pressable
-                  key={value}
-                  testID={`criterion-${value}`}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: isSelected }}
-                  onPress={() => setCriterion(value)}
-                  style={[styles.option, isSelected && styles.optionSelected]}
-                >
-                  <Text style={styles.optionTitle}>
-                    {rankingCriterionLabels[value]}
-                  </Text>
-                  <Text style={styles.optionHint}>
-                    {rankingCriterionHints[value]}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          {fieldErrors.ranking_criterion && (
-            <Text style={styles.error}>{fieldErrors.ranking_criterion}</Text>
-          )}
+      <View style={styles.field}>
+        <Text style={styles.label}>Critério do ranking</Text>
+        <View style={styles.options} accessibilityRole="radiogroup">
+          {CRITERIA.map((value) => {
+            const isSelected = value === criterion;
+            return (
+              <Pressable
+                key={value}
+                testID={`criterion-${value}`}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => setCriterion(value)}
+                style={[styles.option, isSelected && styles.optionSelected]}
+              >
+                <Text style={styles.optionTitle}>
+                  {rankingCriterionLabels[value]}
+                </Text>
+                <Text style={styles.optionHint}>
+                  {rankingCriterionHints[value]}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
+        {fieldErrors.ranking_criterion && (
+          <Text style={styles.error}>{fieldErrors.ranking_criterion}</Text>
+        )}
+      </View>
 
-        <DateField
-          testID="group-ends-on-button"
-          label="Data de término (opcional)"
-          placeholder="Sem data de término"
-          value={endsOn}
-          onChange={setEndsOn}
-          error={fieldErrors.ends_on}
-        />
-      </ScrollView>
+      <DateField
+        testID="group-ends-on-button"
+        label="Data de término (opcional)"
+        placeholder="Sem data de término"
+        value={endsOn}
+        onChange={setEndsOn}
+        error={fieldErrors.ends_on}
+      />
 
       <View style={styles.actions}>
         <Button
@@ -162,14 +160,11 @@ export function GroupForm({
           {submitting ? submittingLabel : submitLabel}
         </Button>
       </View>
-    </View>
+    </FormScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   field: {
     marginBottom: 16,
   },
@@ -212,7 +207,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   actions: {
-    marginTop: 12,
-    marginBottom: 16,
+    marginTop: 8,
   },
 });

@@ -16,18 +16,11 @@ import { theme } from "@/config/theme";
 
 export interface ScreenProps {
   children: ReactNode;
-  /** Telas de formulário: o conteúdo sobe junto com o teclado no iOS */
   keyboardAvoiding?: boolean;
   style?: StyleProp<ViewStyle>;
-  /**
-   * Largura máxima da coluna em telas largas (tablet e computador):
-   * "content" para listas e detalhes, "form" para login e cadastro
-   */
   maxWidth?: keyof typeof theme.layout;
 }
 
-// Fundo e margens de todas as telas. O rodapé fica livre para a tab bar.
-// Em telas largas o conteúdo fica numa coluna centralizada.
 export function Screen({
   children,
   keyboardAvoiding = false,
@@ -42,8 +35,8 @@ export function Screen({
 
   return (
     <SafeAreaView
-      edges={{ top: "additive", bottom: keyboardAvoiding ? "additive" : "off" }}
-      style={[styles.container, style]}
+      edges={{ top: "additive", bottom: keyboardAvoiding ? "maximum" : "off" }}
+      style={[styles.container, keyboardAvoiding && styles.formBottom, style]}
     >
       {keyboardAvoiding ? (
         <KeyboardAvoidingView
@@ -62,7 +55,6 @@ export function Screen({
 export interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
-  /** Ação à direita do título (ex.: "Cancelar", "Editar") */
   action?: ReactNode;
 }
 
@@ -83,12 +75,10 @@ export function ScreenHeader({ title, subtitle, action }: ScreenHeaderProps) {
 export interface HeaderActionProps {
   label: string;
   onPress: () => void;
-  /** Sobre o cabeçalho escuro (HeroLayout): laranja claro */
   onHero?: boolean;
   testID?: string;
 }
 
-// Link de texto do cabeçalho, no tom escuro do laranja
 export function HeaderAction({
   label,
   onPress,
@@ -111,9 +101,7 @@ export function HeaderAction({
 }
 
 export interface BackButtonProps {
-  /** Lido pelo leitor de tela; a seta não tem texto */
   label?: string;
-  /** Sobre o cabeçalho escuro: seta clara */
   onHero?: boolean;
 }
 
@@ -139,8 +127,6 @@ export function BackButton({
   );
 }
 
-// Botão principal fixo no rodapé, por cima da lista. Em telas largas fica
-// centralizado na largura da coluna de conteúdo, não de ponta a ponta.
 export function FloatingAction({ children }: { children: ReactNode }) {
   return (
     <View pointerEvents="box-none" style={styles.floating}>
@@ -154,6 +140,9 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingTop: 16,
     backgroundColor: theme.colors.gray,
+  },
+  formBottom: {
+    paddingBottom: 16,
   },
   keyboard: {
     flex: 1,

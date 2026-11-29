@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import {
   createContext,
   type ReactNode,
@@ -8,7 +9,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { api, setAuthHandlers, toStoredTokens } from "@/services/api";
+import {
+  api,
+  isRateLimited,
+  setAuthHandlers,
+  toStoredTokens,
+} from "@/services/api";
 import {
   clearTokens,
   getTokens,
@@ -29,6 +35,8 @@ export interface AuthContextType {
   signUp: (data: SignupRequest) => Promise<void>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
+  /** Troca o usuário em memória depois de editar a conta (sem novo login) */
+  updateUser: (user: UserPublic) => void;
 }
 
 export const AuthContext = createContext<AuthContextType>({
@@ -39,7 +47,10 @@ export const AuthContext = createContext<AuthContextType>({
   signUp: async () => {},
   signOut: async () => {},
   refreshSession: async () => {},
+  updateUser: () => {},
 });
+
+type RefreshResult = "ok" | "rejected" | "throttled";
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserPublic | null>(null);
@@ -64,21 +75,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   /** Limpa toda a sessão (estado + storage). */
   const resetSession = useCallback(async () => {
     await clearTokens();
+    // As fotos de check-in ficam no cache de imagens: outra conta no mesmo
+    // celular não pode vê-las. Falha ao limpar não impede a saída.
+    await Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]).catch(
+      () => {},
+    );
     setUser(null);
     setSession(null);
   }, []);
 
-  /** Tenta renovar o access token usando o refresh token armazenado. */
+  /**
+   * Tenta renovar o access token usando o refresh token armazenado.
+   *
+   * `"throttled"`: o refresh levou 429. O back não tocou no token, então ele
+   * continua valendo e não deve ser apagado. Qualquer outra falha é `"rejected"`.
+   */
   const tryRefresh = useCallback(
-    async (refreshToken: string): Promise<boolean> => {
+    async (refreshToken: string): Promise<RefreshResult> => {
+      let tokens: StoredTokens;
       try {
         const tokenRes = await api.refresh({ refresh_token: refreshToken });
-        const tokens = toStoredTokens(tokenRes);
+        tokens = toStoredTokens(tokenRes);
+      } catch (error) {
+        return isRateLimited(error) ? "throttled" : "rejected";
+      }
+
+      try {
         const currentUser = await api.getMe(tokens.accessToken);
         await applySession(tokens, currentUser);
-        return true;
+        return "ok";
       } catch {
-        return false;
+        return "rejected";
       }
     },
     [applySession],
@@ -115,7 +142,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           // Access token inválido — tenta refresh
         }
 
-        if (await tryRefresh(stored.refreshToken)) return;
+        const result = await tryRefresh(stored.refreshToken);
+        // Limitado: a pessoa cai no login, mas os tokens ficam guardados para
+        // a próxima abertura do app.
+        if (result !== "rejected") return;
       } catch {
         // Qualquer erro inesperado
       }
@@ -161,9 +191,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const refreshToken = sessionRef.current?.refreshToken;
     if (!refreshToken) return;
 
-    const ok = await tryRefresh(refreshToken);
-    if (!ok) await resetSession();
+    const result = await tryRefresh(refreshToken);
+    if (result === "rejected") await resetSession();
   }, [tryRefresh, resetSession]);
+
+  // Os tokens não mudam ao editar a conta: só o usuário é trocado
+  const updateUser = useCallback((nextUser: UserPublic) => {
+    setUser(nextUser);
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -174,8 +209,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signUp,
       signOut,
       refreshSession,
+      updateUser,
     }),
-    [user, session, isLoading, signIn, signUp, signOut, refreshSession],
+    [
+      user,
+      session,
+      isLoading,
+      signIn,
+      signUp,
+      signOut,
+      refreshSession,
+      updateUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

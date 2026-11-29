@@ -1,5 +1,10 @@
 import { API_URL } from "@/services/api";
-import { getUserStatistics } from "@/services/statistics-api";
+import {
+  getHabitCalendar,
+  getHabitStatistics,
+  getProfile,
+  getUserStatistics,
+} from "@/services/statistics-api";
 import type { StatisticsParams } from "@/services/types/statistics";
 
 jest.mock("expo-secure-store", () => ({
@@ -53,5 +58,43 @@ describe("getUserStatistics", () => {
 
     const [, init] = mockFetch.mock.calls[0];
     expect(init.headers.Authorization).toBe("Bearer acc");
+  });
+});
+
+describe("getHabitStatistics", () => {
+  it("asks for one habit with the chosen window", async () => {
+    await getHabitStatistics("h1", { days: 90 });
+
+    expect(requestedUrl()).toBe("/user/statistics/habits/h1?days=90");
+  });
+
+  it("uses the API defaults when no filter is given", async () => {
+    await getHabitStatistics("h1");
+
+    expect(requestedUrl()).toBe("/user/statistics/habits/h1");
+  });
+});
+
+describe("getHabitCalendar", () => {
+  it("lets the API pick the current month when none is given", async () => {
+    await getHabitCalendar("h1");
+
+    expect(requestedUrl()).toBe("/user/statistics/habits/h1/calendar");
+  });
+
+  it("asks for the chosen month", async () => {
+    await getHabitCalendar("h1", "2026-10");
+
+    expect(requestedUrl()).toBe(
+      "/user/statistics/habits/h1/calendar?month=2026-10",
+    );
+  });
+});
+
+describe("getProfile", () => {
+  it("asks for the logged user's profile", async () => {
+    await getProfile();
+
+    expect(requestedUrl()).toBe("/user/statistics/profile");
   });
 });

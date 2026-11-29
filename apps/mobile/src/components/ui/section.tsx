@@ -48,13 +48,15 @@ export function SectionHeader({
 export function Section({
   children,
   style,
+  testID,
   ...header
 }: SectionHeaderProps & {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }) {
   return (
-    <View style={[styles.section, style]}>
+    <View testID={testID} style={[styles.section, style]}>
       <SectionHeader {...header} />
       <View style={styles.body}>{children}</View>
     </View>

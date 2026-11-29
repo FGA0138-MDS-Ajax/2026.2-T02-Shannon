@@ -16,6 +16,8 @@ dependencies = [
     "boto3>=1.36",
     "pillow>=13.0.0",
     "python-multipart>=0.0.32",
+    "slowapi>=0.1.10",
+    "redis>=8.2.0",
 ]
 
 [dependency-groups]
@@ -37,6 +39,9 @@ build = "python scripts/vercel_build.py"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+    "e2e: fluxo completo de ponta a ponta",
+]
 
 [tool.ruff]
 target-version = "py313"

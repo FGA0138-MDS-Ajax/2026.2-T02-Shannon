@@ -4,7 +4,7 @@ import secrets
 from typing import TYPE_CHECKING, Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
@@ -31,6 +31,7 @@ from app.group.permissions import require_admin
 from app.group.schemas import JoinRequest
 from app.group.status import group_status
 from app.habits import service as habits_service
+from app.rate_limit import limit_from, limiter, user_key
 
 if TYPE_CHECKING:
   from app.group.schemas import GroupDetail, GroupPreview, InviteCodePublic
@@ -137,6 +138,7 @@ def service_regenerate_invite_code(
 
 
 def post_join(
+  request: Request,
   db: SessionDep,
   data: JoinRequest,
   user: Annotated[User, Depends(get_current_user)],
@@ -155,6 +157,7 @@ def post_join(
 
 
 def get_preview(
+  request: Request,
   db: SessionDep,
   code: str,
   user: Annotated[User, Depends(get_current_user)],
@@ -191,6 +194,9 @@ def register_routes(router: APIRouter) -> None:
   )
   from app.group.schemas import GroupDetail, GroupPreview, InviteCodePublic
 
+  # Convite tem limite por usuário: barra quem tenta adivinhar códigos.
+  invite_limit = limiter.limit(limit_from("RATE_LIMIT_GROUP_INVITE"), key_func=user_key)
+
   router.post(
     "/join",
     response_model=GroupDetail,
@@ -198,7 +204,7 @@ def register_routes(router: APIRouter) -> None:
     summary="Entrar em grupo por código",
     description="Adiciona o usuário ao grupo utilizando um código de convite.",
     responses=RESPONSES_JOIN,
-  )(post_join)
+  )(invite_limit(post_join))
 
   router.get(
     "/invite/{code}",
@@ -207,7 +213,7 @@ def register_routes(router: APIRouter) -> None:
     summary="Pré-visualizar grupo por código",
     description="Exibe informações básicas do grupo antes de entrar.",
     responses=RESPONSES_PREVIEW,
-  )(get_preview)
+  )(invite_limit(get_preview))
 
   router.post(
     "/{group_id}/invite/regenerate",

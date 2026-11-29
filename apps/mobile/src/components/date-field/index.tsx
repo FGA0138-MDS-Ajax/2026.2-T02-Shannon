@@ -1,21 +1,18 @@
-import DateTimePicker from "@expo/ui/community/datetime-picker";
-import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { theme } from "@/config/theme";
 import { formatDate, startOfToday } from "@/utils/date";
+import DatePicker from "./date-picker";
 
 export interface DateFieldProps {
   label: string;
   value: Date | null;
   onChange: (date: Date | null) => void;
-  /** Primeiro dia aceito no calendário. Padrão: hoje. */
   minimumDate?: Date;
   placeholder?: string;
   error?: string;
   testID?: string;
 }
 
-// Campo de data opcional: abre o calendário do sistema e permite remover
 export default function DateField({
   label,
   value,
@@ -25,23 +22,23 @@ export default function DateField({
   error,
   testID,
 }: DateFieldProps) {
-  const [isOpen, setIsOpen] = useState(false);
   const minimum = minimumDate ?? startOfToday();
 
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.row}>
-        <Pressable
+        <DatePicker
           testID={testID}
-          onPress={() => setIsOpen(true)}
-          accessibilityRole="button"
+          value={value}
+          minimumDate={minimum}
+          onChange={onChange}
           style={[styles.button, !!error && styles.buttonError]}
         >
           <Text style={[styles.buttonText, !value && styles.placeholder]}>
             {value ? formatDate(value) : placeholder}
           </Text>
-        </Pressable>
+        </DatePicker>
         {value && (
           <Pressable onPress={() => onChange(null)} hitSlop={8}>
             <Text style={styles.remove}>Remover</Text>
@@ -49,21 +46,6 @@ export default function DateField({
         )}
       </View>
       {error && <Text style={styles.error}>{error}</Text>}
-
-      {isOpen && (
-        <DateTimePicker
-          value={value ?? minimum}
-          mode="date"
-          minimumDate={minimum}
-          presentation="dialog"
-          accentColor={theme.colors.primary}
-          onValueChange={(_event, date) => {
-            setIsOpen(false);
-            onChange(date);
-          }}
-          onDismiss={() => setIsOpen(false)}
-        />
-      )}
     </View>
   );
 }

@@ -2,14 +2,12 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import useSWR from "swr";
-import Button from "@/components/button";
-import GroupCard from "@/components/group-card";
+import GroupCard, { GroupActionTile } from "@/components/group-card";
 import {
   type ChipOption,
   EmptyState,
   ErrorBanner,
   FilterChips,
-  FloatingAction,
   Loading,
   Screen,
   ScreenHeader,
@@ -26,6 +24,14 @@ const filters: ChipOption<GroupStatus>[] = [
   { value: "ended", label: "Encerrados" },
 ];
 
+// Os blocos de criar e entrar fazem parte da grade, depois dos grupos
+type GridItem =
+  | { kind: "group"; group: GroupListItem }
+  | { kind: "create" }
+  | { kind: "join" };
+
+const GAP = 12;
+
 export default function GroupsScreen() {
   const [filter, setFilter] = useState<GroupStatus>("active");
   const {
@@ -40,6 +46,43 @@ export default function GroupsScreen() {
 
   // A API devolve todos de uma vez: o filtro é só local
   const visible = groups?.filter((group) => group.status === filter) ?? [];
+  const items: GridItem[] = [
+    ...visible.map((group) => ({ kind: "group" as const, group })),
+    // Criar e entrar só fazem sentido entre os ativos
+    ...(filter === "active"
+      ? [{ kind: "create" as const }, { kind: "join" as const }]
+      : []),
+  ];
+
+  const renderItem = (item: GridItem) => {
+    switch (item.kind) {
+      case "group":
+        return (
+          <GroupCard
+            group={item.group}
+            onPress={() => router.push(`/groups/${item.group.id}`)}
+          />
+        );
+      case "create":
+        return (
+          <GroupActionTile
+            testID="create-group-button"
+            icon="plus"
+            label="Criar grupo"
+            onPress={() => router.push("/groups/create")}
+          />
+        );
+      case "join":
+        return (
+          <GroupActionTile
+            testID="join-group-button"
+            icon="hash"
+            label="Entrar com código"
+            onPress={() => router.push("/groups/join")}
+          />
+        );
+    }
+  };
 
   const renderContent = () => {
     if (isLoading && !groups) return <Loading testID="groups-loading" fill />;
@@ -55,30 +98,33 @@ export default function GroupsScreen() {
 
     return (
       <FlatList
-        data={visible}
-        keyExtractor={(group) => group.id}
+        data={items}
+        numColumns={2}
+        keyExtractor={(item) =>
+          item.kind === "group" ? item.group.id : item.kind
+        }
         renderItem={({ item }) => (
-          <GroupCard
-            group={item}
-            onPress={() => router.push(`/groups/${item.id}`)}
-          />
+          <View style={styles.cell}>{renderItem(item)}</View>
         )}
+        style={styles.grid}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={
-          filter === "active" ? (
-            <EmptyState
-              testID="groups-empty"
-              icon="users"
-              title="Nenhum grupo ativo"
-              message="Crie um grupo ou entre com o código de convite de um amigo para acompanhar hábitos juntos."
-            />
-          ) : (
-            <EmptyState
-              testID="groups-empty"
-              icon="archive"
-              title="Nenhum grupo encerrado"
-            />
-          )
+        ListHeaderComponent={
+          visible.length === 0 ? (
+            filter === "active" ? (
+              <EmptyState
+                testID="groups-empty"
+                icon="users"
+                title="Nenhum grupo ativo"
+                message="Crie um grupo ou entre com o código de convite de um amigo para acompanhar hábitos juntos."
+              />
+            ) : (
+              <EmptyState
+                testID="groups-empty"
+                icon="archive"
+                title="Nenhum grupo encerrado"
+              />
+            )
+          ) : undefined
         }
         refreshControl={
           <RefreshControl
@@ -96,33 +142,16 @@ export default function GroupsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Meus grupos" />
+      <ScreenHeader
+        title="Grupos"
+        subtitle="Constância é melhor com companhia."
+      />
 
       <View style={styles.filters}>
         <FilterChips options={filters} value={filter} onChange={setFilter} />
       </View>
 
       <View style={styles.content}>{renderContent()}</View>
-
-      <FloatingAction>
-        <View style={styles.actions}>
-          <Button
-            testID="join-group-button"
-            variant="outline"
-            style={styles.action}
-            onPress={() => router.push("/groups/join")}
-          >
-            Usar código
-          </Button>
-          <Button
-            testID="create-group-button"
-            style={styles.action}
-            onPress={() => router.push("/groups/create")}
-          >
-            Novo grupo
-          </Button>
-        </View>
-      </FloatingAction>
     </Screen>
   );
 }
@@ -134,15 +163,15 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
+  // Cada célula tem meia folga de cada lado; a grade compensa nas bordas
+  grid: {
+    marginHorizontal: -GAP / 2,
+  },
   list: {
-    paddingBottom: 96,
+    paddingBottom: 24,
   },
-  actions: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  action: {
-    flex: 1,
-    paddingHorizontal: 12,
+  cell: {
+    width: "50%",
+    padding: GAP / 2,
   },
 });

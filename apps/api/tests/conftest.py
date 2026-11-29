@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 from testcontainers.community.postgres import PostgresContainer
 
 from app.auth.models import User
@@ -20,8 +20,9 @@ from app.habits import service as habits_service
 from app.habits.models import Habit, HabitCategory, HabitStatus
 from app.habits.service import APP_TIMEZONE, today
 from app.main import app
-from app.storage.dependencies import get_storage
+from app.rate_limit import limiter
 from tests.support.db import db_connection
+from tests.support.reset import clean_database, clear_memory_storage
 
 
 @pytest.fixture(scope="session")
@@ -47,31 +48,38 @@ def connection_url(postgres_container: PostgresContainer) -> str:
 
 
 @pytest.fixture(autouse=True)
+def disable_rate_limit() -> Iterator[None]:
+  """Desliga o rate limit na suíte: vários testes cadastram e logam em sequência.
+
+  Os testes de rate limit religam com a fixture `rate_limit`.
+  """
+  previous = limiter.enabled
+  limiter.enabled = False
+  yield
+  limiter.enabled = previous
+
+
+@pytest.fixture
+def rate_limit() -> Iterator[None]:
+  """Liga o rate limit com o contador zerado, e zera de novo no fim."""
+  limiter.reset()
+  limiter.enabled = True
+  yield
+  limiter.enabled = False
+  limiter.reset()
+
+
+@pytest.fixture(autouse=True)
 def clear_storage() -> Iterator[None]:
   """Esvazia o armazenamento em memória entre os testes."""
   yield
-  storage = get_storage()
-  if hasattr(storage, "clear"):
-    storage.clear()
+  clear_memory_storage()
 
 
 @pytest.fixture(autouse=True)
 def run_before(connection_url: str) -> Iterator[None]:
-  engine = db_connection(connection_url)
-
-  SQLModel.metadata.create_all(engine)
-
-  try:
+  with clean_database(connection_url):
     yield
-  finally:
-    tables = ", ".join(
-      engine.dialect.identifier_preparer.format_table(table)
-      for table in SQLModel.metadata.sorted_tables
-    )
-    if tables:
-      with engine.begin() as connection:
-        connection.exec_driver_sql(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE")
-    engine.dispose()
 
 
 @pytest.fixture
