@@ -1,96 +1,161 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import UserScreen from "@/app/(app)/(tabs)/user";
+import { useProfile } from "@/hooks/useProfile";
 import { useSession } from "@/hooks/useSession";
+import type { UserProfile } from "@/services/types/statistics";
+
+jest.mock("expo-router", () => ({
+  useFocusEffect: jest.fn(),
+  router: { push: jest.fn(), back: jest.fn() },
+}));
 
 jest.mock("@/hooks/useSession", () => ({
   useSession: jest.fn(),
 }));
 
+jest.mock("@/hooks/useProfile", () => ({
+  useProfile: jest.fn(),
+}));
+
 const mockUseSession = useSession as jest.MockedFunction<typeof useSession>;
+const mockUseProfile = useProfile as jest.MockedFunction<typeof useProfile>;
+
+const mockSignOut = jest.fn();
+const mockRefetch = jest.fn();
+
+const user = {
+  id: "usr-123",
+  name: "João Silva",
+  email: "joao@example.com",
+  username: "joaosilva",
+};
+
+const profile: UserProfile = {
+  id: "usr-123",
+  name: "João Silva",
+  username: "joaosilva",
+  activity_streak: { current: 12, best: 21 },
+  check_ins_total: 148,
+};
+
+function mockSession(currentUser: typeof user | null = user) {
+  mockUseSession.mockReturnValue({
+    user: currentUser,
+    session: currentUser
+      ? { accessToken: "token", refreshToken: "refresh", exp: 1 }
+      : null,
+    isLoading: !currentUser,
+    signIn: jest.fn(),
+    signUp: jest.fn(),
+    signOut: mockSignOut,
+    refreshSession: jest.fn(),
+  });
+}
+
+function mockProfile(
+  status: "loading" | "error" | "success",
+  data?: UserProfile,
+) {
+  mockUseProfile.mockReturnValue({
+    data,
+    status,
+    refetch: mockRefetch,
+  } as unknown as ReturnType<typeof useProfile>);
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockSession();
+});
 
 describe("UserScreen", () => {
-  const mockSignOut = jest.fn();
-  const mockUser = {
-    id: "usr-123",
-    name: "João Silva",
-    email: "joao@example.com",
-    username: "joaosilva",
-  };
+  it("shows the user from the session in the header", async () => {
+    mockProfile("loading");
 
-  beforeEach(() => {
-    jest.clearAllMocks();
+    const screen = await render(<UserScreen />);
+
+    expect(screen.getByText("Usuário")).toBeTruthy();
+    expect(screen.getByText("João Silva")).toBeTruthy();
+    expect(screen.getByText("@joaosilva")).toBeTruthy();
+    expect(screen.getByText("joao@example.com")).toBeTruthy();
   });
 
-  it("renders user basic information and logout button", async () => {
-    mockUseSession.mockReturnValue({
-      user: mockUser,
-      session: { accessToken: "token", refreshToken: "refresh", exp: 1 },
-      isLoading: false,
-      signIn: jest.fn(),
-      signUp: jest.fn(),
-      signOut: mockSignOut,
-      refreshSession: jest.fn(),
+  it("shows the streaks and the check-in total", async () => {
+    mockProfile("success", profile);
+
+    const screen = await render(<UserScreen />);
+
+    expect(screen.getByText("12")).toBeTruthy();
+    expect(screen.getByText("21")).toBeTruthy();
+    expect(screen.getByText("148")).toBeTruthy();
+    expect(screen.getByText("Continue no seu ritmo.")).toBeTruthy();
+  });
+
+  it("shows zeros as a fresh start for a new account, not as an error", async () => {
+    mockProfile("success", {
+      ...profile,
+      activity_streak: { current: 0, best: 0 },
+      check_ins_total: 0,
     });
 
-    const { getByText, getByTestId, getAllByText } = await render(
-      <UserScreen />,
-    );
+    const screen = await render(<UserScreen />);
 
-    expect(getByText("Usuário")).toBeTruthy();
-    // Nome: in profile card and in info row
-    expect(getAllByText("João Silva").length).toBeGreaterThanOrEqual(1);
-    // Email: in info row
-    expect(getByText("joao@example.com")).toBeTruthy();
-    // Username: in profile header (@joaosilva) and in info row (joaosilva)
-    expect(getByText("@joaosilva")).toBeTruthy();
-    expect(getByText("joaosilva")).toBeTruthy();
+    expect(screen.getAllByText("0")).toHaveLength(3);
+    expect(screen.getByText("Todo começo conta.")).toBeTruthy();
+    expect(screen.queryByTestId("profile-summary-error")).toBeNull();
+  });
 
-    // Check labels
-    expect(getByText("Nome")).toBeTruthy();
-    expect(getByText("E-mail")).toBeTruthy();
-    expect(getByText("Nome de usuário")).toBeTruthy();
+  it("shows the loading state while the summary arrives", async () => {
+    mockProfile("loading");
 
-    // Logout button
-    const logoutBtn = getByText("Sair");
-    expect(logoutBtn).toBeTruthy();
-    expect(getByTestId("logout-button")).toBeTruthy();
+    const screen = await render(<UserScreen />);
+
+    expect(screen.getByText("Preparando seu resumo...")).toBeTruthy();
+    expect(screen.getByText("Seu ritmo está chegando.")).toBeTruthy();
+  });
+
+  it("shows the error and retries", async () => {
+    mockProfile("error");
+
+    const screen = await render(<UserScreen />);
+
+    expect(
+      screen.getByText("Não foi possível carregar seu resumo."),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByTestId("profile-retry"));
+    expect(mockRefetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the account actions in every state", async () => {
+    mockProfile("error");
+
+    const screen = await render(<UserScreen />);
+
+    expect(screen.getByText("Editar conta")).toBeTruthy();
+    expect(screen.getByText("Trocar senha")).toBeTruthy();
+    expect(screen.getByText("Sair")).toBeTruthy();
   });
 
   it("calls signOut when pressing the logout button", async () => {
+    mockProfile("success", profile);
     mockSignOut.mockResolvedValueOnce(undefined);
-    mockUseSession.mockReturnValue({
-      user: mockUser,
-      session: { accessToken: "token", refreshToken: "refresh", exp: 1 },
-      isLoading: false,
-      signIn: jest.fn(),
-      signUp: jest.fn(),
-      signOut: mockSignOut,
-      refreshSession: jest.fn(),
-    });
 
-    const { getByTestId } = await render(<UserScreen />);
-    const logoutBtn = getByTestId("logout-button");
-
-    fireEvent.press(logoutBtn);
+    const screen = await render(<UserScreen />);
+    fireEvent.press(screen.getByTestId("logout-button"));
 
     await waitFor(() => {
       expect(mockSignOut).toHaveBeenCalledTimes(1);
     });
   });
 
-  it("shows activity indicator when user is null", async () => {
-    mockUseSession.mockReturnValue({
-      user: null,
-      session: null,
-      isLoading: true,
-      signIn: jest.fn(),
-      signUp: jest.fn(),
-      signOut: mockSignOut,
-      refreshSession: jest.fn(),
-    });
+  it("shows only a loading indicator while there is no user", async () => {
+    mockSession(null);
+    mockProfile("loading");
 
-    const { queryByText } = await render(<UserScreen />);
-    expect(queryByText("Usuário")).toBeNull();
-    expect(queryByText("Sair")).toBeNull();
+    const screen = await render(<UserScreen />);
+
+    expect(screen.getByTestId("user-loading")).toBeTruthy();
+    expect(screen.queryByText("Usuário")).toBeNull();
+    expect(screen.queryByText("Sair")).toBeNull();
   });
 });
