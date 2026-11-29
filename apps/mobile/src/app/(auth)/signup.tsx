@@ -50,11 +50,12 @@ export default function SignupScreen() {
       footer={{
         text: "Já tem uma conta?",
         linkLabel: "Entrar",
-        onPress: () => router.push("/(auth)/login"),
+        onPress: () => router.replace("/(auth)/login"),
       }}
     >
       <Input
         label="Nome completo"
+        icon="user"
         placeholder="Seu Nome"
         value={name}
         onChangeText={setName}
@@ -64,6 +65,7 @@ export default function SignupScreen() {
 
       <Input
         label="Nome de usuário"
+        icon="at-sign"
         placeholder="ex: pedro_silva"
         value={username}
         onChangeText={setUsername}
@@ -73,6 +75,7 @@ export default function SignupScreen() {
 
       <Input
         label="E-mail"
+        icon="mail"
         placeholder="seu@email.com"
         value={email}
         onChangeText={setEmail}
@@ -84,6 +87,7 @@ export default function SignupScreen() {
 
       <Input
         label="Senha"
+        icon="lock"
         placeholder="Mínimo de 8 caracteres"
         value={password}
         onChangeText={setPassword}

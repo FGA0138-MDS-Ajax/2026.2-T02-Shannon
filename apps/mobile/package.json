@@ -50,6 +50,7 @@
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
     "jest-expo": "^58.0.14",
+    "react-native-svg-transformer": "^1.5.3",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -69,7 +70,10 @@
     ],
     "testMatch": [
       "**/__tests__/**/*.test.[jt]s?(x)"
-    ]
+    ],
+    "moduleNameMapper": {
+      "\\.svg$": "<rootDir>/__mocks__/svgMock.js"
+    }
   },
   "private": true
 }

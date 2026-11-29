@@ -1,5 +1,10 @@
 import { Lucide } from "@react-native-vector-icons/lucide";
-import { type ComponentRef, forwardRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ComponentRef,
+  forwardRef,
+  useState,
+} from "react";
 import {
   Pressable,
   StyleSheet,
@@ -15,11 +20,13 @@ export interface InputProps extends TextInputProps {
   error?: string;
   /** Regra do campo, embaixo dele. Com erro, o erro aparece no lugar. */
   hint?: string;
+  /** Ícone do Lucide antes do texto (ex.: "mail" no campo de e-mail) */
+  icon?: ComponentProps<typeof Lucide>["name"];
 }
 
 const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(
   (
-    { label, error, hint, secureTextEntry, multiline, style, ...props },
+    { label, error, hint, icon, secureTextEntry, multiline, style, ...props },
     ref,
   ) => {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -38,6 +45,15 @@ const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(
             props.editable === false && styles.inputDisabled,
           ]}
         >
+          {icon && (
+            <Lucide
+              name={icon}
+              size={18}
+              // Acende junto com a borda quando o campo está em foco
+              color={isFocused ? theme.colors.primary : theme.colors.subtle}
+              style={[styles.icon, multiline && styles.iconMultiline]}
+            />
+          )}
           <TextInput
             ref={ref}
             placeholderTextColor={theme.colors.placeholder}
@@ -64,7 +80,7 @@ const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(
               <Lucide
                 name={isPasswordVisible ? "eye-off" : "eye"}
                 size={20}
-                color={theme.colors.text}
+                color={theme.colors.muted}
               />
             </Pressable>
           )}
@@ -123,6 +139,14 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 12,
     textAlignVertical: "top",
+  },
+  icon: {
+    marginRight: 10,
+  },
+  // No campo de várias linhas o ícone fica na altura da primeira linha
+  iconMultiline: {
+    alignSelf: "flex-start",
+    marginTop: 14,
   },
   eyeButton: {
     paddingLeft: 8,
