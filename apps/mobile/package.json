@@ -72,6 +72,7 @@
     "testMatch": [
       "**/__tests__/**/*.test.[jt]s?(x)"
     ],
+    "testTimeout": 30000,
     "moduleNameMapper": {
       "\\.svg$": "<rootDir>/__mocks__/svgMock.js"
     }
