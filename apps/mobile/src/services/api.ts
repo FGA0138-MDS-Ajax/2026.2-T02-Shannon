@@ -67,6 +67,20 @@ export function setAuthHandlers(handlers: AuthHandlers | null): void {
   authHandlers = handlers;
 }
 
+/**
+ * Troca o par de tokens guardado pelo que o back acabou de mandar e avisa o
+ * SessionProvider. Serve ao refresh e à troca de senha: nos dois casos o
+ * refresh token antigo morreu, e quem usar ele derruba a sessão.
+ */
+export async function replaceTokens(
+  response: TokenResponse,
+): Promise<StoredTokens> {
+  const tokens = toStoredTokens(response);
+  await saveTokens(tokens);
+  authHandlers?.onTokensRefreshed(tokens);
+  return tokens;
+}
+
 // Refresh em andamento. O back rotaciona o refresh token e derruba a sessão se
 // um token antigo for reusado, então requisições que recebem 401 juntas
 // precisam esperar o mesmo refresh em vez de cada uma disparar o seu.
@@ -98,10 +112,7 @@ async function doRefresh(
 
   try {
     const res = await api.refresh({ refresh_token: stored.refreshToken });
-    const tokens = toStoredTokens(res);
-    await saveTokens(tokens);
-    authHandlers?.onTokensRefreshed(tokens);
-    return tokens;
+    return await replaceTokens(res);
   } catch (error) {
     // Falha de rede não encerra a sessão: só a recusa do servidor encerra.
     if (!(error instanceof ApiError)) throw error;
