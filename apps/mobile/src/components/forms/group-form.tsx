@@ -213,6 +213,5 @@ const styles = StyleSheet.create({
   },
   actions: {
     marginTop: 12,
-    marginBottom: 16,
   },
 });
