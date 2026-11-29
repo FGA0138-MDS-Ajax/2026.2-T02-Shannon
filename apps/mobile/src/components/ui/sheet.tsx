@@ -18,8 +18,12 @@ import { theme } from "@/config/theme";
 
 export interface SheetProps {
   visible: boolean;
-  /** Rótulo pequeno em cima do conteúdo (ex.: "CHECK-IN DO GRUPO") */
-  eyebrow: string;
+  /**
+   * Rótulo pequeno em cima do conteúdo (ex.: "CHECK-IN DO GRUPO"), com o ×
+   * ao lado. Sem ele, a folha não tem essa linha e fecha pelos próprios
+   * botões (ex.: "Cancelar" dos formulários da conta).
+   */
+  eyebrow?: string;
   onClose: () => void;
   children: ReactNode;
   testID?: string;
@@ -91,22 +95,24 @@ export function Sheet({
           {/* A margem de baixo soma a barra de gestos do aparelho */}
           <SafeAreaView testID={testID} edges={["bottom"]} style={styles.sheet}>
             <View style={styles.handle} />
-            <View style={styles.header}>
-              <Text style={styles.eyebrow}>{eyebrow}</Text>
-              <Pressable
-                testID="sheet-close"
-                accessibilityRole="button"
-                accessibilityLabel="Fechar"
-                hitSlop={8}
-                onPress={onClose}
-                style={({ pressed }) => [
-                  styles.close,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Lucide name="x" size={18} color={theme.colors.text} />
-              </Pressable>
-            </View>
+            {eyebrow && (
+              <View style={styles.header}>
+                <Text style={styles.eyebrow}>{eyebrow}</Text>
+                <Pressable
+                  testID="sheet-close"
+                  accessibilityRole="button"
+                  accessibilityLabel="Fechar"
+                  hitSlop={8}
+                  onPress={onClose}
+                  style={({ pressed }) => [
+                    styles.close,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Lucide name="x" size={18} color={theme.colors.text} />
+                </Pressable>
+              </View>
+            )}
             <ScrollView
               bounces={false}
               keyboardShouldPersistTaps="handled"

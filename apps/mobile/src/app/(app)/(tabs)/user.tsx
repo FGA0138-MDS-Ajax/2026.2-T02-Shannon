@@ -1,8 +1,11 @@
-import { useTransition } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState, useTransition } from "react";
 import { StyleSheet, View } from "react-native";
 import {
   AccountActions,
+  EditAccountSheet,
   ProfileHero,
+  type ProfileNotice,
   ProfileSummary,
 } from "@/components/profile";
 import { HeroLayout, Loading } from "@/components/ui";
@@ -12,19 +15,42 @@ import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useRefreshOnFocus } from "@/hooks/useRefreshOnFocus";
 import { useSession } from "@/hooks/useSession";
 
+const ACCOUNT_UPDATED: ProfileNotice = {
+  title: "Conta atualizada",
+  text: "Seu perfil já está com os novos dados. Continue construindo seu ritmo.",
+};
+
+type OpenSheet = "account" | null;
+
 export default function UserScreen() {
   const { user, signOut } = useSession();
   const { data, status, refetch } = useProfile();
   const [isLoggingOut, startLoggingOut] = useTransition();
+  const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
+  const [notice, setNotice] = useState<ProfileNotice>();
 
   // Um check-in em outra aba muda a sequência e o total: recarrega ao voltar
   useRefreshOnFocus(refetch);
   const pull = usePullToRefresh(refetch);
 
+  // O aviso de "atualizada" vale para esta visita: some ao sair da aba
+  useFocusEffect(
+    useCallback(() => {
+      return () => setNotice(undefined);
+    }, []),
+  );
+
   const handleLogout = () => {
     startLoggingOut(async () => {
       await signOut();
     });
+  };
+
+  const handleAccountSaved = () => {
+    setOpenSheet(null);
+    setNotice(ACCOUNT_UPDATED);
+    // O /profile também traz nome e username: busca de novo para bater
+    refetch();
   };
 
   // Só acontece no instante entre o login e a sessão chegar
@@ -43,8 +69,24 @@ export default function UserScreen() {
       refreshing={pull.refreshing}
       onRefresh={pull.onRefresh}
     >
-      <ProfileSummary profile={data} status={status} onRetry={refetch} />
-      <AccountActions onSignOut={handleLogout} signingOut={isLoggingOut} />
+      <ProfileSummary
+        profile={data}
+        status={status}
+        onRetry={refetch}
+        notice={notice}
+      />
+      <AccountActions
+        onEditAccount={() => setOpenSheet("account")}
+        onSignOut={handleLogout}
+        signingOut={isLoggingOut}
+      />
+
+      <EditAccountSheet
+        visible={openSheet === "account"}
+        user={user}
+        onClose={() => setOpenSheet(null)}
+        onSaved={handleAccountSaved}
+      />
     </HeroLayout>
   );
 }

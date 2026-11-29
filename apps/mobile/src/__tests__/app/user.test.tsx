@@ -49,6 +49,7 @@ function mockSession(currentUser: typeof user | null = user) {
     signUp: jest.fn(),
     signOut: mockSignOut,
     refreshSession: jest.fn(),
+    updateUser: jest.fn(),
   });
 }
 
@@ -122,7 +123,7 @@ describe("UserScreen", () => {
     expect(
       screen.getByText("Não foi possível carregar seu resumo."),
     ).toBeTruthy();
-    fireEvent.press(screen.getByTestId("profile-retry"));
+    await fireEvent.press(screen.getByTestId("profile-retry"));
     expect(mockRefetch).toHaveBeenCalledTimes(1);
   });
 
@@ -136,12 +137,22 @@ describe("UserScreen", () => {
     expect(screen.getByText("Sair")).toBeTruthy();
   });
 
+  it("opens the edit account sheet", async () => {
+    mockProfile("success", profile);
+
+    const screen = await render(<UserScreen />);
+    await fireEvent.press(screen.getByTestId("edit-account-button"));
+
+    expect(screen.getByText("Seus dados, do seu jeito.")).toBeTruthy();
+    expect(screen.getByDisplayValue("joao@example.com")).toBeTruthy();
+  });
+
   it("calls signOut when pressing the logout button", async () => {
     mockProfile("success", profile);
     mockSignOut.mockResolvedValueOnce(undefined);
 
     const screen = await render(<UserScreen />);
-    fireEvent.press(screen.getByTestId("logout-button"));
+    await fireEvent.press(screen.getByTestId("logout-button"));
 
     await waitFor(() => {
       expect(mockSignOut).toHaveBeenCalledTimes(1);

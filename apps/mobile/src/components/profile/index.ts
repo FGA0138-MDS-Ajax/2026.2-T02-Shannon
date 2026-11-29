@@ -1,3 +1,4 @@
 export { AccountActions } from "./account-actions";
+export { EditAccountSheet } from "./edit-account-sheet";
 export { ProfileHero } from "./profile-hero";
-export { ProfileSummary } from "./profile-summary";
+export { type ProfileNotice, ProfileSummary } from "./profile-summary";

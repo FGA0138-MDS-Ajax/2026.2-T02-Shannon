@@ -12,10 +12,15 @@ import { theme } from "@/config/theme";
 export interface InputProps extends TextInputProps {
   label?: string;
   error?: string;
+  /** Regra do campo, embaixo dele. Com erro, o erro aparece no lugar. */
+  hint?: string;
 }
 
 const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(
-  ({ label, error, secureTextEntry, multiline, style, ...props }, ref) => {
+  (
+    { label, error, hint, secureTextEntry, multiline, style, ...props },
+    ref,
+  ) => {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
 
@@ -29,6 +34,7 @@ const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(
             styles.inputContainer,
             isFocused && styles.inputFocused,
             !!error && styles.inputError,
+            props.editable === false && styles.inputDisabled,
           ]}
         >
           <TextInput
@@ -55,6 +61,7 @@ const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(
           )}
         </View>
         {error && <Text style={styles.errorText}>{error}</Text>}
+        {!error && hint && <Text style={styles.hintText}>{hint}</Text>}
       </View>
     );
   },
@@ -89,6 +96,10 @@ const styles = StyleSheet.create({
   inputError: {
     borderColor: theme.colors.dangerStrong,
   },
+  // Travado enquanto o formulário salva
+  inputDisabled: {
+    backgroundColor: theme.colors.gray200,
+  },
   input: {
     flex: 1,
     height: 48,
@@ -112,6 +123,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: theme.font.medium,
     color: theme.colors.primary,
+  },
+  hintText: {
+    fontFamily: theme.font.regular,
+    fontSize: 11,
+    lineHeight: 15,
+    color: theme.colors.muted,
+    marginTop: 4,
   },
   errorText: {
     fontFamily: theme.font.regular,

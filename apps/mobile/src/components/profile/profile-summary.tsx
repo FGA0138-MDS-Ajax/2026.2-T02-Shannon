@@ -8,6 +8,13 @@ export interface ProfileSummaryProps {
   profile: UserProfile | undefined;
   status: "loading" | "error" | "success";
   onRetry: () => void;
+  /** Aviso depois de salvar (ex.: "Conta atualizada"), no lugar da frase */
+  notice?: ProfileNotice;
+}
+
+export interface ProfileNotice {
+  title: string;
+  text: string;
 }
 
 // Frase do cartão verde, conforme o momento da pessoa
@@ -31,6 +38,7 @@ export function ProfileSummary({
   profile,
   status,
   onRetry,
+  notice,
 }: ProfileSummaryProps) {
   return (
     <View testID="profile-summary">
@@ -45,12 +53,20 @@ export function ProfileSummary({
 
       {status === "error" && <SummaryError onRetry={onRetry} />}
       {status === "loading" && <SummaryLoading />}
-      {status === "success" && profile && <SummaryNumbers profile={profile} />}
+      {status === "success" && profile && (
+        <SummaryNumbers profile={profile} notice={notice} />
+      )}
     </View>
   );
 }
 
-function SummaryNumbers({ profile }: { profile: UserProfile }) {
+function SummaryNumbers({
+  profile,
+  notice,
+}: {
+  profile: UserProfile;
+  notice?: ProfileNotice;
+}) {
   // Conta nova: zeros com mensagem de começo, nunca cara de erro
   const message =
     profile.check_ins_total === 0 ? MESSAGES.empty : MESSAGES.active;
@@ -78,7 +94,11 @@ function SummaryNumbers({ profile }: { profile: UserProfile }) {
           footer="check-ins"
         />
       </View>
-      <MessageCard {...message} />
+      {notice ? (
+        <MessageCard {...notice} highlighted />
+      ) : (
+        <MessageCard {...message} />
+      )}
     </>
   );
 }
@@ -132,9 +152,17 @@ function SummaryError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function MessageCard({ title, text }: { title: string; text: string }) {
+function MessageCard({
+  title,
+  text,
+  highlighted = false,
+}: ProfileNotice & { highlighted?: boolean }) {
   return (
-    <View style={styles.message}>
+    <View
+      testID={highlighted ? "profile-notice" : undefined}
+      accessibilityRole={highlighted ? "alert" : undefined}
+      style={[styles.message, highlighted && styles.messageHighlighted]}
+    >
       <Text style={styles.messageTitle}>{title}</Text>
       <Text style={styles.messageText}>{text}</Text>
     </View>
@@ -179,6 +207,11 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: theme.radius.lg,
     backgroundColor: theme.colors.successSoft,
+  },
+  // Aviso de algo que acabou de acontecer: a borda separa da frase de sempre
+  messageHighlighted: {
+    borderWidth: 1,
+    borderColor: theme.colors.success,
   },
   messageTitle: {
     fontFamily: theme.font.semiBold,
