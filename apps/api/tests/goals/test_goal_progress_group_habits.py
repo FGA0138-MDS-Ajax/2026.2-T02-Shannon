@@ -5,7 +5,9 @@ import pytest
 from sqlalchemy import event
 from sqlmodel import Session
 
+from app.goals.models import GoalPeriod
 from app.goals.service import calculate_habits_progress, get_habit_progress
+from app.goals.streak import ProgressStatus
 from app.habits.models import HabitStatus
 from tests.conftest import at_noon
 from tests.group.fixtures import (
@@ -311,3 +313,84 @@ def test_group_check_in_late_at_night_counts_on_sao_paulo_day(
 
   assert progress.streak_started_on == date(2026, 11, 10)
   assert progress.current_streak == 1
+
+
+# O status segue o período atual enquanto o hábito e o grupo estão ativos. Antes, a
+# data de referência ia sempre como `finished_at` e todo hábito de grupo virava
+# `ended`, mesmo ativo e com a meta cumprida.
+@pytest.mark.parametrize(
+  ("ends_on", "finished_at", "check_in_days", "expected"),
+  [
+    pytest.param(None, None, [TODAY], ProgressStatus.COMPLETED, id="ativo-cumprido"),
+    pytest.param(
+      None, None, [date(2026, 11, 10)], ProgressStatus.AT_RISK, id="ativo-falta-hoje"
+    ),
+    pytest.param(
+      TODAY, None, [TODAY], ProgressStatus.COMPLETED, id="grupo-termina-hoje"
+    ),
+    pytest.param(
+      date(2026, 11, 10),
+      None,
+      [date(2026, 11, 10)],
+      ProgressStatus.ENDED,
+      id="grupo-encerrado",
+    ),
+    pytest.param(
+      None,
+      date(2026, 11, 10),
+      [date(2026, 11, 10)],
+      ProgressStatus.ENDED,
+      id="habito-encerrado",
+    ),
+  ],
+)
+def test_group_habit_status_follows_habit_and_group_state(
+  test_engine,
+  user,
+  check_in_factory,
+  freeze_today,
+  ends_on,
+  finished_at,
+  check_in_days,
+  expected,
+):
+  freeze_today(TODAY)
+  group = _make_group(test_engine, ends_on=ends_on)
+  _add_member(test_engine, group, user)
+  finished = (
+    {"status": HabitStatus.FINISHED, "finished_at": finished_at} if finished_at else {}
+  )
+  habit = _make_group_habit(test_engine, group, **finished)
+  for day in check_in_days:
+    check_in_factory(habit, user=user, created_at=at_noon(day))
+
+  db, habits = _load(test_engine, [habit.id])
+  with db:
+    progress = calculate_habits_progress(db, habits, user)[habit.id]
+
+  assert progress.status == expected
+
+
+def test_active_weekly_group_habit_is_in_progress(
+  test_engine, user, goal_factory, check_in_factory, freeze_today
+):
+  freeze_today(TODAY)
+  group = _make_group(test_engine)
+  _add_member(test_engine, group, user)
+  habit = _make_group_habit(test_engine, group, with_goal=False)
+  goal_factory(
+    habit,
+    period=GoalPeriod.WEEK,
+    target_count=3,
+    period_end_weekday=7,
+    starts_on=date(2026, 11, 1),
+  )
+  check_in_factory(habit, user=user, created_at=at_noon(TODAY))
+
+  db, habits = _load(test_engine, [habit.id])
+  with db:
+    progress = calculate_habits_progress(db, habits, user)[habit.id]
+
+  # semana de 9 a 15/11: 1 de 3 feito, com 4 dias livres pela frente
+  assert progress.current_period.done == 1
+  assert progress.status == ProgressStatus.IN_PROGRESS

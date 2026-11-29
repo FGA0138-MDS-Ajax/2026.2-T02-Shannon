@@ -31,7 +31,7 @@ from app.group.responses import (
   RESPONSES_UPDATE_GROUP_HABIT,
 )
 from app.group.schemas import GroupHabitCreate, GroupHabitPublic, GroupHabitUpdate
-from app.group.status import group_reference_date, group_status
+from app.group.status import group_progress_cutoff, group_status
 from app.habits import repository as habits_repository
 from app.habits import service as habits_service
 from app.habits.exceptions import (
@@ -60,18 +60,15 @@ def build_members_progress(
     days = goals_repository.list_check_in_days_by_member(
       db, [habit.id for habit in with_goal], user_ids
     )
-  group_ended = group.ends_on is not None and group.ends_on < today
-
   result: dict[tuple[UUID, UUID], GoalProgress] = {}
   for habit in with_goal:
-    reference = group_reference_date(group, habit, today)
-    frozen = habit.finished_at is not None or group_ended
+    cutoff = group_progress_cutoff(group, habit, today)
     for user_id in user_ids:
       result[(habit.id, user_id)] = calculate_progress(
         habit.goal,
         days.get((habit.id, user_id), set()),
         today,
-        reference if frozen else None,
+        cutoff,
       )
   return result
 

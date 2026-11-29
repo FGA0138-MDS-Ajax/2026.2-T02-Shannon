@@ -16,7 +16,7 @@ from app.goals.schemas import GoalInput, HabitProgressPublic
 from app.goals.streak import calculate_progress
 from app.group.models import Group
 from app.group.repository import get_member, list_groups_by_ids
-from app.group.status import group_reference_date
+from app.group.status import group_progress_cutoff
 from app.habits import service as habits_service
 from app.habits.exceptions import HabitNotFoundError
 from app.habits.models import Habit, HabitStatus
@@ -157,7 +157,7 @@ def _calculate_group_habits_progress(
       habit.goal,
       days.get((habit.id, user.id), set()),
       today,
-      group_reference_date(group, habit, today),
+      group_progress_cutoff(group, habit, today),
     )
     result[habit.id] = HabitProgressPublic(
       habit_id=habit.id, goal=habit.goal, **progress.model_dump()

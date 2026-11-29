@@ -1,5 +1,6 @@
 from datetime import date
 
+import pytest
 from sqlalchemy import event
 from sqlmodel import Session
 
@@ -105,3 +106,55 @@ def test_list_uses_a_fixed_number_of_queries(
   with_four_groups = count(3)  # acumula: 1 + 3 = 4 grupos
 
   assert with_one_group == with_four_groups
+
+
+def _progress_in_three_routes(client, headers, group, habit, user):
+  """Progresso do `user` no hábito em `GET /habits`, no acompanhamento e no stats."""
+  listed = client.get("/habits", headers=headers).json()
+  from_list = next(item for item in listed if item["id"] == str(habit.id))
+  from_goal = client.get(f"/goals/habits/{habit.id}/progress", headers=headers)
+  stats = client.get(f"/groups/{group.id}/habits/{habit.id}/stats", headers=headers)
+  member = next(
+    item for item in stats.json()["members"] if item["user"]["id"] == str(user.id)
+  )
+  return [from_list["progress"], from_goal.json(), member["progress"]]
+
+
+@pytest.mark.parametrize(
+  ("ends_on", "finished_at", "expected"),
+  [
+    pytest.param(None, None, "completed", id="ativo"),
+    pytest.param(TODAY, None, "completed", id="grupo-termina-hoje"),
+    pytest.param(date(2026, 11, 10), None, "ended", id="grupo-encerrado"),
+    pytest.param(None, TODAY, "ended", id="habito-encerrado"),
+  ],
+)
+def test_group_habit_progress_is_the_same_in_all_routes(
+  client,
+  test_engine,
+  user,
+  auth_headers,
+  check_in_factory,
+  freeze_today,
+  ends_on,
+  finished_at,
+  expected,
+):
+  # Hábito diário de grupo com check-in no dia: a lista e o acompanhamento davam
+  # `ended` mesmo com o hábito ativo, enquanto o stats do grupo dava `completed`.
+  freeze_today(TODAY)
+  group = _make_group(test_engine, ends_on=ends_on)
+  _add_member(test_engine, group, user)
+  finished = (
+    {"status": HabitStatus.FINISHED, "finished_at": finished_at} if finished_at else {}
+  )
+  habit = _make_group_habit(test_engine, group, **finished)
+  for day in (date(2026, 11, 9), date(2026, 11, 10), TODAY):
+    check_in_factory(habit, user=user, created_at=at_noon(day))
+
+  from_list, from_goal, from_stats = _progress_in_three_routes(
+    client, auth_headers, group, habit, user
+  )
+
+  assert from_list["status"] == expected
+  assert from_list == from_goal == from_stats
