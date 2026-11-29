@@ -32,7 +32,7 @@ const TONES: Tone[] = [
     chip: theme.colors.heroRaised,
   },
   {
-    background: theme.colors.successSoft,
+    background: theme.colors.gray100,
     text: theme.colors.text,
     muted: theme.colors.textSecondary,
     chip: "rgba(255, 255, 255, 0.7)",

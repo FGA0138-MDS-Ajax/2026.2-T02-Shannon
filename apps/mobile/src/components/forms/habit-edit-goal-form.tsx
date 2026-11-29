@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import Button from "@/components/button";
+import { FormScroll } from "@/components/forms/form-scroll";
 import GoalPicker from "@/components/goal-picker";
 import { ErrorBanner } from "@/components/ui";
 import { theme } from "@/config/theme";
@@ -77,24 +78,21 @@ export function GoalEditForm({ habit }: { habit: Habit }) {
   };
 
   return (
-    <View style={styles.form}>
+    <FormScroll>
       {errorMessage && <ErrorBanner message={errorMessage} />}
+      {habit.goal && (
+        <Text style={styles.hint}>
+          Trocar a meta reinicia o streak e o recorde deste hábito.
+        </Text>
+      )}
+      <GoalPicker
+        label="Meta"
+        value={goal}
+        onChange={setGoal}
+        error={goalError ?? undefined}
+      />
 
-      <ScrollView style={styles.fields}>
-        {habit.goal && (
-          <Text style={styles.hint}>
-            Trocar a meta reinicia o streak e o recorde deste hábito.
-          </Text>
-        )}
-        <GoalPicker
-          label="Meta"
-          value={goal}
-          onChange={setGoal}
-          error={goalError ?? undefined}
-        />
-      </ScrollView>
-
-      <View>
+      <View style={styles.actions}>
         <Button
           variant="primary"
           width="full"
@@ -104,16 +102,13 @@ export function GoalEditForm({ habit }: { habit: Habit }) {
           {submitting ? "Salvando..." : "Salvar"}
         </Button>
       </View>
-    </View>
+    </FormScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  form: {
-    flex: 1,
-  },
-  fields: {
-    flex: 1,
+  actions: {
+    marginTop: 8,
   },
   hint: {
     fontFamily: theme.font.regular,

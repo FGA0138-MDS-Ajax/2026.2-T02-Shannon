@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { type ReactNode, useState } from "react";
+import { StyleSheet, Switch, Text, View } from "react-native";
 import Button from "@/components/button";
 import CategoryPicker from "@/components/category-picker";
 import DateField from "@/components/date-field";
+import { FormScroll } from "@/components/forms/form-scroll";
 import GoalPicker from "@/components/goal-picker";
 import Input from "@/components/input";
 import { ErrorBanner } from "@/components/ui";
@@ -38,6 +39,8 @@ export interface HabitFormProps {
   submittingLabel: string;
   /** Chamado com os valores válidos. Se lançar erro, o formulário o exibe. */
   onSubmit: (values: HabitFormValues) => Promise<void>;
+  /** Ação extra logo abaixo do botão principal (ex.: "Editar meta") */
+  secondaryAction?: ReactNode;
 }
 
 type FieldErrors = {
@@ -56,6 +59,7 @@ export function HabitForm({
   submitLabel,
   submittingLabel,
   onSubmit,
+  secondaryAction,
 }: HabitFormProps) {
   const [name, setName] = useState(initialValues?.name ?? "");
   const [category, setCategory] = useState<HabitCategory | null>(
@@ -143,77 +147,74 @@ export function HabitForm({
   };
 
   return (
-    <View style={styles.container}>
+    <FormScroll>
       {errorMessage && <ErrorBanner message={errorMessage} />}
+      <Input
+        testID="habit-name-input"
+        label="Nome"
+        placeholder="ex: Correr 5 km"
+        value={name}
+        onChangeText={setName}
+        autoCapitalize="sentences"
+        maxLength={100}
+        error={fieldErrors.name}
+      />
 
-      <ScrollView style={styles.form} keyboardShouldPersistTaps="handled">
-        <Input
-          testID="habit-name-input"
-          label="Nome"
-          placeholder="ex: Correr 5 km"
-          value={name}
-          onChangeText={setName}
-          autoCapitalize="sentences"
-          maxLength={100}
-          error={fieldErrors.name}
+      <CategoryPicker
+        label="Categoria"
+        value={category}
+        onChange={setCategory}
+        error={fieldErrors.category}
+      />
+
+      {withGoal && (
+        <GoalPicker
+          label="Meta"
+          value={goal}
+          onChange={setGoal}
+          error={fieldErrors.goal}
         />
+      )}
 
-        <CategoryPicker
-          label="Categoria"
-          value={category}
-          onChange={setCategory}
-          error={fieldErrors.category}
-        />
+      <Input
+        testID="habit-description-input"
+        label="Descrição (opcional)"
+        placeholder="Detalhes sobre o hábito"
+        value={description}
+        onChangeText={setDescription}
+        autoCapitalize="sentences"
+        multiline
+        maxLength={500}
+        error={fieldErrors.description}
+      />
 
-        {withGoal && (
-          <GoalPicker
-            label="Meta"
-            value={goal}
-            onChange={setGoal}
-            error={fieldErrors.goal}
-          />
-        )}
-
-        <Input
-          testID="habit-description-input"
-          label="Descrição (opcional)"
-          placeholder="Detalhes sobre o hábito"
-          value={description}
-          onChangeText={setDescription}
-          autoCapitalize="sentences"
-          multiline
-          maxLength={500}
-          error={fieldErrors.description}
-        />
-
-        {withVisibility && (
-          <View style={styles.switchRow}>
-            <View style={styles.switchLabels}>
-              <Text style={styles.label}>Público</Text>
-              <Text style={styles.hint}>
-                {isPublic
-                  ? "Outras pessoas podem ver este hábito."
-                  : "Só você vê este hábito."}
-              </Text>
-            </View>
-            <Switch
-              testID="habit-public-switch"
-              value={isPublic}
-              onValueChange={setIsPublic}
-              trackColor={{ true: theme.colors.primary }}
-            />
+      {withVisibility && (
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabels}>
+            <Text style={styles.label}>Público</Text>
+            <Text style={styles.hint}>
+              {isPublic
+                ? "Outras pessoas podem ver este hábito."
+                : "Só você vê este hábito."}
+            </Text>
           </View>
-        )}
+          <Switch
+            testID="habit-public-switch"
+            value={isPublic}
+            onValueChange={setIsPublic}
+            trackColor={{ true: theme.colors.primary }}
+          />
+        </View>
+      )}
 
-        <DateField
-          testID="habit-date-button"
-          label="Data final (opcional)"
-          value={targetEndDate}
-          onChange={setTargetEndDate}
-          minimumDate={minimumDate}
-          error={fieldErrors.target_end_date}
-        />
-      </ScrollView>
+      <DateField
+        testID="habit-date-button"
+        label="Data final (opcional)"
+        value={targetEndDate}
+        onChange={setTargetEndDate}
+        minimumDate={minimumDate}
+        error={fieldErrors.target_end_date}
+      />
 
       <View style={styles.actions}>
         <Button
@@ -224,18 +225,13 @@ export function HabitForm({
         >
           {submitting ? submittingLabel : submitLabel}
         </Button>
+        {secondaryAction}
       </View>
-    </View>
+    </FormScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  form: {
-    width: "100%",
-  },
   label: {
     fontFamily: theme.font.medium,
     fontSize: 14,
@@ -258,7 +254,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   actions: {
-    marginTop: 12,
-    width: "100%",
+    marginTop: 8,
+    gap: 8,
   },
 });
