@@ -70,3 +70,10 @@ dialog.rn-alert__dialog::backdrop {
 .rn-alert__dialog .rn-alert__button--destructive:hover {
   background: var(--rn-alert-danger-light);
 }
+
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible {
+  outline: none;
+}
