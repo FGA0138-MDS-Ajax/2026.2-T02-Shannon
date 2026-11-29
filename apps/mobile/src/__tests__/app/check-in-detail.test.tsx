@@ -194,4 +194,48 @@ describe("CheckInDetailScreen photo", () => {
 
     await waitFor(() => expect(removeCheckInPhoto).toHaveBeenCalledWith("c1"));
   });
+
+  it.each([
+    [400, "Arquivo de imagem inválido.", "Arquivo de imagem inválido."],
+    [413, "A foto deve ter no máximo 4 MB.", "A foto deve ter no máximo 4 MB."],
+    [415, "Formato não suportado. Envie uma imagem JPEG ou PNG.", undefined],
+  ])(
+    "shows the right message for a photo %i",
+    async (status, expected, detail) => {
+      mockUpload.mockRejectedValueOnce(
+        new ApiError("photo error", status, detail ? { detail } : undefined),
+      );
+      pressInAlerts("Escolher da galeria");
+      const screen = await renderScreen(makeCheckIn());
+
+      await fireEvent.press(screen.getByText("Adicionar foto"));
+
+      await waitFor(() =>
+        expect(Alert.alert).toHaveBeenLastCalledWith(
+          "Não foi possível salvar a foto",
+          expected,
+        ),
+      );
+    },
+  );
+
+  it("hides the controls for a non-author (403)", async () => {
+    mockUpload.mockRejectedValueOnce(
+      new ApiError("Forbidden", 403, {
+        detail: "Você não pode alterar esta foto.",
+      }),
+    );
+    pressInAlerts("Escolher da galeria");
+    const screen = await renderScreen(makeCheckIn());
+
+    await fireEvent.press(screen.getByText("Adicionar foto"));
+
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenLastCalledWith(
+        "Não foi possível salvar a foto",
+        "Você não pode alterar esta foto.",
+      ),
+    );
+    expect(screen.queryByText("Adicionar foto")).toBeNull();
+  });
 });
