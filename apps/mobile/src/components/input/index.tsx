@@ -1,3 +1,4 @@
+import { Lucide } from "@react-native-vector-icons/lucide";
 import { type ComponentRef, forwardRef, useState } from "react";
 import {
   Pressable,
@@ -50,13 +51,21 @@ const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(
           />
           {secureTextEntry && (
             <Pressable
+              testID="password-visibility"
               onPress={() => setIsPasswordVisible((prev) => !prev)}
               style={styles.eyeButton}
               hitSlop={8}
+              accessibilityRole="button"
+              // Só ícone: o leitor de tela precisa do nome da ação
+              accessibilityLabel={
+                isPasswordVisible ? "Ocultar senha" : "Mostrar senha"
+              }
             >
-              <Text style={styles.eyeText}>
-                {isPasswordVisible ? "Ocultar" : "Mostrar"}
-              </Text>
+              <Lucide
+                name={isPasswordVisible ? "eye-off" : "eye"}
+                size={20}
+                color={theme.colors.text}
+              />
             </Pressable>
           )}
         </View>
@@ -118,11 +127,6 @@ const styles = StyleSheet.create({
   eyeButton: {
     paddingLeft: 8,
     paddingVertical: 4,
-  },
-  eyeText: {
-    fontSize: 12,
-    fontFamily: theme.font.medium,
-    color: theme.colors.primary,
   },
   hintText: {
     fontFamily: theme.font.regular,

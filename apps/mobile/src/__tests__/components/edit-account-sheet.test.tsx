@@ -178,3 +178,19 @@ describe("EditAccountSheet", () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe("password field", () => {
+  it("shows and hides the password with the eye button", async () => {
+    const { screen } = await renderSheet();
+    await fireEvent.changeText(
+      screen.getByTestId("account-email"),
+      "novo@email.com",
+    );
+    const field = screen.getByTestId("account-current-password");
+
+    expect(field.props.secureTextEntry).toBe(true);
+    await fireEvent.press(screen.getByLabelText("Mostrar senha"));
+    expect(field.props.secureTextEntry).toBe(false);
+    expect(screen.getByLabelText("Ocultar senha")).toBeTruthy();
+  });
+});
