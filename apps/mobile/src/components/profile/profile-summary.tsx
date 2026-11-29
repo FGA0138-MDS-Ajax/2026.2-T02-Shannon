@@ -1,6 +1,6 @@
+import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Button from "@/components/button";
-import { StatTile } from "@/components/ui";
+import { Card, ErrorBanner, Section, StatTile } from "@/components/ui";
 import { theme } from "@/config/theme";
 import type { UserProfile } from "@/services/types/statistics";
 
@@ -8,16 +8,9 @@ export interface ProfileSummaryProps {
   profile: UserProfile | undefined;
   status: "loading" | "error" | "success";
   onRetry: () => void;
-  /** Aviso depois de salvar (ex.: "Conta atualizada"), no lugar da frase */
-  notice?: ProfileNotice;
 }
 
-export interface ProfileNotice {
-  title: string;
-  text: string;
-}
-
-// Frase do cartão verde, conforme o momento da pessoa
+// Frase do cartão de baixo, conforme o momento da pessoa
 const MESSAGES = {
   loading: {
     title: "Seu ritmo está chegando.",
@@ -33,72 +26,76 @@ const MESSAGES = {
   },
 };
 
+// Os três números, na ordem da tela. O carregando usa os mesmos rótulos.
+const TILES = [
+  {
+    key: "current",
+    testID: "profile-current-streak",
+    label: "Sequência atual",
+    footer: "dias",
+    highlighted: true,
+    value: (profile: UserProfile) => profile.activity_streak.current,
+  },
+  {
+    key: "best",
+    testID: "profile-best-streak",
+    label: "Melhor sequência",
+    footer: "dias",
+    highlighted: false,
+    value: (profile: UserProfile) => profile.activity_streak.best,
+  },
+  {
+    key: "total",
+    testID: "profile-check-ins-total",
+    label: "Total de check-ins",
+    footer: "desde que você começou",
+    highlighted: false,
+    value: (profile: UserProfile) => profile.check_ins_total,
+  },
+] as const;
+
 /** "Seu progresso": as duas sequências e o total, com carregando e erro. */
 export function ProfileSummary({
   profile,
   status,
   onRetry,
-  notice,
 }: ProfileSummaryProps) {
   return (
-    <View testID="profile-summary">
-      <Text style={styles.title} accessibilityRole="header">
-        Seu progresso
-      </Text>
-      <Text style={styles.subtitle}>
-        {status === "loading"
-          ? "Preparando seu resumo..."
-          : "Um check-in de cada vez."}
-      </Text>
-
-      {status === "error" && <SummaryError onRetry={onRetry} />}
-      {status === "loading" && <SummaryLoading />}
-      {status === "success" && profile && (
-        <SummaryNumbers profile={profile} notice={notice} />
+    <Section testID="profile-summary" title="Seu progresso" style={styles.first}>
+      {status === "error" && (
+        <ErrorBanner
+          testID="profile-summary-error"
+          message="Não foi possível carregar seu resumo."
+          onRetry={onRetry}
+        />
       )}
-    </View>
+      {status === "loading" && <SummaryLoading />}
+      {status === "success" && profile && <SummaryNumbers profile={profile} />}
+    </Section>
   );
 }
 
-function SummaryNumbers({
-  profile,
-  notice,
-}: {
-  profile: UserProfile;
-  notice?: ProfileNotice;
-}) {
+function SummaryNumbers({ profile }: { profile: UserProfile }) {
   // Conta nova: zeros com mensagem de começo, nunca cara de erro
   const message =
     profile.check_ins_total === 0 ? MESSAGES.empty : MESSAGES.active;
 
   return (
     <>
-      <View style={styles.tiles}>
-        <StatTile
-          testID="profile-current-streak"
-          highlighted
-          label="Sequência atual"
-          value={profile.activity_streak.current}
-          footer="dias"
-        />
-        <StatTile
-          testID="profile-best-streak"
-          label="Melhor sequência"
-          value={profile.activity_streak.best}
-          footer="dias"
-        />
-        <StatTile
-          testID="profile-check-ins-total"
-          label="Total de check-ins"
-          value={profile.check_ins_total}
-          footer="check-ins"
-        />
-      </View>
-      {notice ? (
-        <MessageCard {...notice} highlighted />
-      ) : (
-        <MessageCard {...message} />
-      )}
+      <Text style={styles.subtitle}>Um check-in de cada vez.</Text>
+      <TileGrid
+        renderTile={(tile) => (
+          <StatTile
+            key={tile.key}
+            testID={tile.testID}
+            label={tile.label}
+            value={tile.value(profile)}
+            footer={tile.footer}
+            highlighted={tile.highlighted}
+          />
+        )}
+      />
+      <MessageCard {...message} />
     </>
   );
 }
@@ -107,82 +104,80 @@ function SummaryNumbers({
 function SummaryLoading() {
   return (
     <View
+      style={styles.loading}
       accessibilityRole="progressbar"
       accessibilityLabel="Carregando resumo"
     >
-      <View style={styles.tiles}>
-        {["Sequência atual", "Melhor sequência", "Total de check-ins"].map(
-          (label, index) => (
-            <StatTile key={label} highlighted={index === 0} label={label}>
-              <View
-                style={[styles.block, index === 0 && styles.blockOnPrimary]}
-              />
-              <View
-                style={[
-                  styles.blockSmall,
-                  index === 0 && styles.blockOnPrimary,
-                ]}
-              />
-            </StatTile>
-          ),
+      <Text style={styles.subtitle}>Preparando seu resumo...</Text>
+      <TileGrid
+        renderTile={(tile) => (
+          <StatTile
+            key={tile.key}
+            label={tile.label}
+            highlighted={tile.highlighted}
+          >
+            <View
+              style={[styles.block, tile.highlighted && styles.blockOnPrimary]}
+            />
+            <View
+              style={[
+                styles.blockSmall,
+                tile.highlighted && styles.blockOnPrimary,
+              ]}
+            />
+          </StatTile>
         )}
-      </View>
+      />
       <MessageCard {...MESSAGES.loading} />
     </View>
   );
 }
 
-function SummaryError({ onRetry }: { onRetry: () => void }) {
+// Duas sequências lado a lado e o total na linha inteira, como as outras
+// telas de estatísticas (tiles em linhas de 2)
+function TileGrid({
+  renderTile,
+}: {
+  renderTile: (tile: (typeof TILES)[number]) => ReactNode;
+}) {
+  const [current, best, total] = TILES;
   return (
-    <View
-      testID="profile-summary-error"
-      style={styles.error}
-      accessibilityRole="alert"
-    >
-      <Text style={styles.errorTitle}>
-        Não foi possível carregar seu resumo.
-      </Text>
-      <Text style={styles.errorText}>
-        Tente novamente para ver suas sequências e seu total de check-ins.
-      </Text>
-      <Button testID="profile-retry" width="full" onPress={onRetry}>
-        Tentar de novo
-      </Button>
+    <View style={styles.grid}>
+      <View style={styles.row}>
+        {renderTile(current)}
+        {renderTile(best)}
+      </View>
+      <View style={styles.row}>{renderTile(total)}</View>
     </View>
   );
 }
 
-function MessageCard({
-  title,
-  text,
-  highlighted = false,
-}: ProfileNotice & { highlighted?: boolean }) {
+function MessageCard({ title, text }: { title: string; text: string }) {
   return (
-    <View
-      testID={highlighted ? "profile-notice" : undefined}
-      accessibilityRole={highlighted ? "alert" : undefined}
-      style={[styles.message, highlighted && styles.messageHighlighted]}
-    >
+    <Card style={styles.message}>
       <Text style={styles.messageTitle}>{title}</Text>
       <Text style={styles.messageText}>{text}</Text>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  title: {
-    fontFamily: theme.font.bold,
-    fontSize: 22,
-    color: theme.colors.text,
+  // Primeira seção da folha: encosta no topo, como nas outras telas
+  first: {
+    marginTop: 0,
   },
   subtitle: {
-    marginTop: 6,
     fontFamily: theme.font.regular,
-    fontSize: 12,
+    fontSize: 14,
     color: theme.colors.muted,
   },
-  tiles: {
-    marginTop: 20,
+  loading: {
+    gap: 12,
+  },
+  grid: {
+    gap: 12,
+  },
+  row: {
     flexDirection: "row",
     gap: 12,
   },
@@ -202,47 +197,17 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primaryDark,
   },
   message: {
-    marginTop: 16,
-    padding: 16,
-    gap: 8,
-    borderRadius: theme.radius.lg,
-    backgroundColor: theme.colors.successSoft,
-  },
-  // Aviso de algo que acabou de acontecer: a borda separa da frase de sempre
-  messageHighlighted: {
-    borderWidth: 1,
-    borderColor: theme.colors.success,
+    gap: 4,
   },
   messageTitle: {
     fontFamily: theme.font.semiBold,
-    fontSize: 17,
+    fontSize: 16,
     color: theme.colors.text,
   },
   messageText: {
     fontFamily: theme.font.regular,
-    fontSize: 12,
-    lineHeight: 18,
-    color: theme.colors.muted,
-  },
-  error: {
-    marginTop: 20,
-    padding: 20,
-    gap: 16,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
-  },
-  errorTitle: {
-    fontFamily: theme.font.bold,
-    fontSize: 20,
-    lineHeight: 28,
-    color: theme.colors.text,
-  },
-  errorText: {
-    fontFamily: theme.font.regular,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 20,
     color: theme.colors.muted,
   },
 });

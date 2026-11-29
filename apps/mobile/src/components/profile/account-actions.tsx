@@ -1,12 +1,9 @@
-import { Lucide } from "@react-native-vector-icons/lucide";
-import { StyleSheet, Text, View } from "react-native";
-import Button from "@/components/button";
-import { Card } from "@/components/ui";
-import { theme } from "@/config/theme";
+import { StyleSheet, View } from "react-native";
+import { ActionRow, Section } from "@/components/ui";
 
 export interface AccountActionsProps {
-  onEditAccount?: () => void;
-  onChangePassword?: () => void;
+  onEditAccount: () => void;
+  onChangePassword: () => void;
   onSignOut: () => void;
   signingOut?: boolean;
 }
@@ -19,81 +16,39 @@ export function AccountActions({
   signingOut = false,
 }: AccountActionsProps) {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Sua conta</Text>
-      <LinkRow
-        testID="edit-account-button"
-        label="Editar conta"
-        onPress={onEditAccount}
-      />
-      <LinkRow
-        testID="change-password-button"
-        label="Trocar senha"
-        onPress={onChangePassword}
-      />
-      <Button
-        testID="logout-button"
-        variant="outline"
-        width="full"
-        style={styles.logout}
-        textStyle={styles.logoutText}
-        onPress={onSignOut}
-        disabled={signingOut}
-      >
-        Sair
-      </Button>
-    </View>
-  );
-}
-
-function LinkRow({
-  label,
-  onPress,
-  testID,
-}: {
-  label: string;
-  onPress?: () => void;
-  testID: string;
-}) {
-  return (
-    <Card testID={testID} onPress={onPress} accessibilityLabel={label}>
-      <View style={styles.row}>
-        <Text style={styles.rowLabel}>{label}</Text>
-        <Lucide name="chevron-right" size={18} color={theme.colors.text} />
+    <Section title="Sua conta">
+      <View style={styles.list}>
+        <ActionRow
+          testID="edit-account-button"
+          icon="user-pen"
+          title="Editar conta"
+          description="Nome, username e e-mail"
+          onPress={onEditAccount}
+        />
+        <ActionRow
+          testID="change-password-button"
+          icon="key-round"
+          title="Trocar senha"
+          description="Uma nova senha de acesso"
+          onPress={onChangePassword}
+        />
+        <ActionRow
+          testID="logout-button"
+          icon="log-out"
+          title="Sair"
+          description="Encerrar a sessão neste aparelho"
+          destructive
+          disabled={signingOut}
+          onPress={onSignOut}
+        />
       </View>
-    </Card>
+    </Section>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    marginTop: 28,
+  // Lista de ações: mais junta que as seções, como em habit-actions
+  list: {
     gap: 8,
-  },
-  title: {
-    marginBottom: 4,
-    fontFamily: theme.font.medium,
-    fontSize: 12,
-    color: theme.colors.text,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 4,
-  },
-  rowLabel: {
-    fontFamily: theme.font.medium,
-    fontSize: 14,
-    color: theme.colors.text,
-  },
-  logout: {
-    marginTop: 16,
-    paddingVertical: 14,
-    backgroundColor: "transparent",
-  },
-  logoutText: {
-    fontSize: 14,
-    color: theme.colors.text,
   },
 });

@@ -31,10 +31,17 @@ export function ProfileHero({ user }: { user: UserPublic }) {
         </View>
       </View>
 
-      <Text style={styles.emailLabel}>E-MAIL</Text>
-      <Text style={styles.email} numberOfLines={1}>
-        {user.email}
-      </Text>
+      {/* Rótulo e valor lidos juntos pelo leitor de tela */}
+      <View
+        style={styles.emailBlock}
+        accessible
+        accessibilityLabel={`E-mail: ${user.email}`}
+      >
+        <Text style={styles.emailLabel}>E-MAIL</Text>
+        <Text style={styles.email} numberOfLines={1}>
+          {user.email}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -43,7 +50,7 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: theme.spacing.screen,
     paddingTop: 20,
-    paddingBottom: 48,
+    paddingBottom: 28,
   },
   title: {
     fontFamily: theme.font.bold,
@@ -54,11 +61,11 @@ const styles = StyleSheet.create({
     marginTop: 24,
     flexDirection: "row",
     alignItems: "center",
-    gap: 20,
+    gap: 16,
   },
   names: {
     flex: 1,
-    gap: 6,
+    gap: 4,
   },
   name: {
     fontFamily: theme.font.bold,
@@ -70,15 +77,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: theme.colors.onHeroMuted,
   },
+  emailBlock: {
+    marginTop: 24,
+    gap: 4,
+  },
+  // Mesmo rótulo pequeno do eyebrow das folhas
   emailLabel: {
-    marginTop: 32,
-    fontFamily: theme.font.medium,
-    fontSize: 10,
-    letterSpacing: 0.5,
+    fontFamily: theme.font.semiBold,
+    fontSize: 11,
+    letterSpacing: 1,
     color: theme.colors.onHeroMuted,
   },
   email: {
-    marginTop: 6,
     fontFamily: theme.font.regular,
     fontSize: 15,
     color: theme.colors.onHero,

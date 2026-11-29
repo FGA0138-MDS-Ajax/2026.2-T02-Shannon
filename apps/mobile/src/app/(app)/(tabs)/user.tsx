@@ -1,29 +1,35 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import {
   AccountActions,
   ChangePasswordSheet,
   EditAccountSheet,
   ProfileHero,
-  type ProfileNotice,
   ProfileSummary,
 } from "@/components/profile";
-import { HeroLayout, Loading } from "@/components/ui";
+import { HeroLayout, Loading, Notice } from "@/components/ui";
 import { theme } from "@/config/theme";
+import { confirmAction, useAsyncAction } from "@/hooks/useAsyncAction";
 import { useProfile } from "@/hooks/useProfile";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useRefreshOnFocus } from "@/hooks/useRefreshOnFocus";
 import { useSession } from "@/hooks/useSession";
 
-const ACCOUNT_UPDATED: ProfileNotice = {
+interface SavedNotice {
+  title: string;
+  text: string;
+}
+
+const ACCOUNT_UPDATED: SavedNotice = {
   title: "Conta atualizada",
   text: "Seu perfil já está com os novos dados. Continue construindo seu ritmo.",
 };
 
-const PASSWORD_UPDATED: ProfileNotice = {
+// A folha já avisou que os outros aparelhos saem; aqui basta confirmar
+const PASSWORD_UPDATED: SavedNotice = {
   title: "Senha atualizada",
-  text: "Você continua logado neste aparelho. Nos outros, entre de novo com a nova senha.",
+  text: "Use a nova senha para entrar nos outros aparelhos.",
 };
 
 type OpenSheet = "account" | "password" | null;
@@ -31,9 +37,9 @@ type OpenSheet = "account" | "password" | null;
 export default function UserScreen() {
   const { user, signOut } = useSession();
   const { data, status, refetch } = useProfile();
-  const [isLoggingOut, startLoggingOut] = useTransition();
+  const { busy: signingOut, run } = useAsyncAction();
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
-  const [notice, setNotice] = useState<ProfileNotice>();
+  const [notice, setNotice] = useState<SavedNotice>();
 
   // Um check-in em outra aba muda a sequência e o total: recarrega ao voltar
   useRefreshOnFocus(refetch);
@@ -46,21 +52,27 @@ export default function UserScreen() {
     }, []),
   );
 
-  const handleLogout = () => {
-    startLoggingOut(async () => {
-      await signOut();
+  const closeSheet = () => setOpenSheet(null);
+
+  // Sai da conta só depois de confirmar, como as outras ações destrutivas
+  const handleSignOut = () => {
+    confirmAction({
+      title: "Sair da conta?",
+      message: "Você vai precisar entrar de novo neste aparelho.",
+      confirmLabel: "Sair",
+      destructive: true,
+      onConfirm: () => run("Não foi possível sair", signOut),
     });
   };
 
+  // Nome, username e e-mail vêm da sessão, que a folha já atualizou
   const handleAccountSaved = () => {
-    setOpenSheet(null);
+    closeSheet();
     setNotice(ACCOUNT_UPDATED);
-    // O /profile também traz nome e username: busca de novo para bater
-    refetch();
   };
 
   const handlePasswordSaved = () => {
-    setOpenSheet(null);
+    closeSheet();
     setNotice(PASSWORD_UPDATED);
   };
 
@@ -80,28 +92,33 @@ export default function UserScreen() {
       refreshing={pull.refreshing}
       onRefresh={pull.onRefresh}
     >
-      <ProfileSummary
-        profile={data}
-        status={status}
-        onRetry={refetch}
-        notice={notice}
-      />
+      {/* Fora do resumo: aparece mesmo se os números falharem */}
+      {notice && (
+        <Notice
+          testID="profile-notice"
+          announce
+          title={notice.title}
+          text={notice.text}
+          style={styles.notice}
+        />
+      )}
+      <ProfileSummary profile={data} status={status} onRetry={refetch} />
       <AccountActions
         onEditAccount={() => setOpenSheet("account")}
         onChangePassword={() => setOpenSheet("password")}
-        onSignOut={handleLogout}
-        signingOut={isLoggingOut}
+        onSignOut={handleSignOut}
+        signingOut={signingOut}
       />
 
       <EditAccountSheet
         visible={openSheet === "account"}
         user={user}
-        onClose={() => setOpenSheet(null)}
+        onClose={closeSheet}
         onSaved={handleAccountSaved}
       />
       <ChangePasswordSheet
         visible={openSheet === "password"}
-        onClose={() => setOpenSheet(null)}
+        onClose={closeSheet}
         onSaved={handlePasswordSaved}
       />
     </HeroLayout>
@@ -109,8 +126,12 @@ export default function UserScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Mesmo fundo do HeroLayout, para não piscar quando a sessão chegar
   container: {
     flex: 1,
     backgroundColor: theme.colors.hero,
+  },
+  notice: {
+    marginBottom: 24,
   },
 });

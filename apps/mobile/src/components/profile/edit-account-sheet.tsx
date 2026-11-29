@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Input from "@/components/input";
 import { Sheet } from "@/components/ui";
 import { useSession } from "@/hooks/useSession";
@@ -40,18 +40,24 @@ export function EditAccountSheet({
   const [formError, setFormError] = useState<string>();
   const [step, setStep] = useState<Step>("form");
   const [saving, setSaving] = useState(false);
+  const [wasVisible, setWasVisible] = useState(visible);
 
-  // Cada abertura começa dos dados atuais, sem o que ficou da vez anterior
-  useEffect(() => {
-    if (!visible) return;
-    setValues(accountValuesFrom(user));
-    setErrors({});
-    setFormError(undefined);
-    setStep("form");
-  }, [visible, user]);
+  // Cada abertura começa dos dados atuais, sem o que ficou da vez anterior.
+  // Zera durante a renderização (e não num efeito) para o primeiro quadro já
+  // sair limpo; só na abertura, para não apagar o que a pessoa está digitando.
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) {
+      setValues(accountValuesFrom(user));
+      setErrors({});
+      setFormError(undefined);
+      setStep("form");
+    }
+  }
 
-  const emailChanged = normalizeAccount(values).email !== user.email;
-  const usernameChanged = normalizeAccount(values).username !== user.username;
+  const normalized = normalizeAccount(values);
+  const emailChanged = normalized.email !== user.email;
+  const usernameChanged = normalized.username !== user.username;
 
   const setField = (field: AccountField) => (text: string) => {
     setValues((current) => ({ ...current, [field]: text }));
@@ -100,7 +106,7 @@ export function EditAccountSheet({
       {step === "confirm" ? (
         <ConfirmUsername
           from={user.username}
-          to={normalizeAccount(values).username}
+          to={normalized.username}
           saving={saving}
           onConfirm={submit}
           onBack={() => setStep("form")}

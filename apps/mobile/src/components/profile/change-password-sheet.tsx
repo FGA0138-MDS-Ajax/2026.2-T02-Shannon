@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Input from "@/components/input";
 import { Sheet } from "@/components/ui";
 import { changePassword } from "@/services/account-api";
@@ -28,14 +28,18 @@ export function ChangePasswordSheet({
   const [errors, setErrors] = useState<PasswordErrors>({});
   const [formError, setFormError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const [wasVisible, setWasVisible] = useState(visible);
 
-  // Senha não fica guardada de uma abertura para outra
-  useEffect(() => {
-    if (!visible) return;
-    setValues(EMPTY_PASSWORD_VALUES);
-    setErrors({});
-    setFormError(undefined);
-  }, [visible]);
+  // Senha não fica guardada de uma abertura para outra. Zera durante a
+  // renderização (e não num efeito) para o primeiro quadro já sair limpo.
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) {
+      setValues(EMPTY_PASSWORD_VALUES);
+      setErrors({});
+      setFormError(undefined);
+    }
+  }
 
   const setField = (field: PasswordField) => (text: string) => {
     setValues((current) => ({ ...current, [field]: text }));

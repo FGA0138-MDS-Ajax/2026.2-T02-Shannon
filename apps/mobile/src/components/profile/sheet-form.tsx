@@ -1,10 +1,11 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Button from "@/components/button";
+import { Notice } from "@/components/ui";
 import { theme } from "@/config/theme";
 
 // Peças comuns às folhas da conta (Editar conta e Trocar senha)
 
-/** Título grande e a linha de orientação embaixo. */
+/** Título da folha e a linha de orientação embaixo. */
 export function SheetTitle({
   title,
   subtitle,
@@ -22,7 +23,10 @@ export function SheetTitle({
   );
 }
 
-/** Erro sem campo (rede, muitas tentativas...), no topo do formulário. */
+/**
+ * Erro sem campo (rede, muitas tentativas...), no topo do formulário. Mesmas
+ * cores do ErrorBanner, com um título antes da mensagem.
+ */
 export function FormError({ message }: { message: string }) {
   return (
     <View testID="form-error" style={styles.error} accessibilityRole="alert">
@@ -32,7 +36,7 @@ export function FormError({ message }: { message: string }) {
   );
 }
 
-/** Cartão verde de aviso dentro da folha (ex.: o que vai acontecer). */
+/** Aviso do que vai acontecer ao salvar (ex.: outros aparelhos saem). */
 export function SheetNotice({
   title,
   text,
@@ -43,10 +47,13 @@ export function SheetNotice({
   testID?: string;
 }) {
   return (
-    <View testID={testID} style={styles.notice}>
-      <Text style={styles.noticeTitle}>{title}</Text>
-      <Text style={styles.noticeText}>{text}</Text>
-    </View>
+    <Notice
+      testID={testID}
+      tone="warning"
+      title={title}
+      text={text}
+      style={styles.notice}
+    />
   );
 }
 
@@ -80,13 +87,11 @@ export function FormButtons({
       <Button
         testID="form-submit"
         width="full"
-        style={styles.button}
-        textStyle={styles.buttonText}
         onPress={onSubmit}
         disabled={submitDisabled || saving}
         prefix={
           saving ? (
-            <ActivityIndicator size="small" color={theme.colors.text} />
+            <ActivityIndicator size="small" color={theme.colors.surface} />
           ) : undefined
         }
       >
@@ -96,8 +101,6 @@ export function FormButtons({
         testID="form-cancel"
         variant="outline"
         width="full"
-        style={[styles.button, styles.cancel]}
-        textStyle={styles.buttonText}
         onPress={onCancel}
         disabled={saving}
       >
@@ -109,24 +112,28 @@ export function FormButtons({
 
 const styles = StyleSheet.create({
   titleBlock: {
-    gap: 6,
+    gap: 4,
     marginBottom: 20,
   },
+  // Mesmo tamanho do título das outras folhas (ex.: check-in rápido)
   title: {
     fontFamily: theme.font.bold,
-    fontSize: 26,
+    fontSize: 22,
     color: theme.colors.text,
   },
   subtitle: {
     fontFamily: theme.font.regular,
-    fontSize: 13,
+    fontSize: 14,
     color: theme.colors.muted,
   },
   error: {
-    gap: 6,
-    padding: 14,
+    gap: 4,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     marginBottom: 16,
     borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.dangerBorder,
     backgroundColor: theme.colors.dangerSoft,
   },
   errorTitle: {
@@ -135,48 +142,20 @@ const styles = StyleSheet.create({
     color: theme.colors.danger,
   },
   errorText: {
-    fontFamily: theme.font.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    fontFamily: theme.font.medium,
+    fontSize: 14,
     color: theme.colors.danger,
   },
   notice: {
-    gap: 8,
-    padding: 16,
     marginBottom: 20,
-    borderRadius: theme.radius.lg,
-    backgroundColor: theme.colors.successSoft,
-  },
-  noticeTitle: {
-    fontFamily: theme.font.semiBold,
-    fontSize: 15,
-    color: theme.colors.text,
-  },
-  noticeText: {
-    fontFamily: theme.font.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: theme.colors.textSecondary,
   },
   buttons: {
-    gap: 10,
+    gap: 12,
     marginTop: 4,
   },
   savingMessage: {
-    marginBottom: 6,
     fontFamily: theme.font.regular,
-    fontSize: 12,
-    color: theme.colors.muted,
-  },
-  button: {
-    paddingVertical: 14,
-  },
-  buttonText: {
-    fontFamily: theme.font.semiBold,
     fontSize: 14,
-    color: theme.colors.text,
-  },
-  cancel: {
-    backgroundColor: "transparent",
+    color: theme.colors.muted,
   },
 });

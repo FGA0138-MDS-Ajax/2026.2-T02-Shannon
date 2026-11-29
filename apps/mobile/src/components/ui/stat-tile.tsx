@@ -14,7 +14,6 @@ export interface StatTileProps {
   compact?: boolean;
   /** Sobre o cabeçalho escuro (HeroLayout) */
   onHero?: boolean;
-  /** Fundo laranja: o número principal entre vários (ex.: sequência atual) */
   highlighted?: boolean;
   testID?: string;
 }
@@ -27,24 +26,12 @@ export function StatTile({
   children,
   compact = false,
   onHero = false,
-  highlighted = false,
   testID,
 }: StatTileProps) {
   return (
-    <View
-      testID={testID}
-      style={[
-        styles.tile,
-        onHero && styles.tileOnHero,
-        highlighted && styles.tileHighlighted,
-      ]}
-    >
+    <View testID={testID} style={[styles.tile, onHero && styles.tileOnHero]}>
       <Text
-        style={[
-          styles.label,
-          onHero && styles.mutedOnHero,
-          highlighted && styles.textHighlighted,
-        ]}
+        style={[styles.label, onHero && styles.mutedOnHero]}
         numberOfLines={2}
       >
         {label}
@@ -64,11 +51,7 @@ export function StatTile({
       {children}
       {footer && (
         <Text
-          style={[
-            styles.footer,
-            onHero && styles.mutedOnHero,
-            highlighted && styles.textHighlighted,
-          ]}
+          style={[styles.footer, onHero && styles.mutedOnHero]}
           numberOfLines={2}
         >
           {footer}

@@ -1,4 +1,5 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { Alert, type AlertButton } from "react-native";
 import UserScreen from "@/app/(app)/(tabs)/user";
 import { useProfile } from "@/hooks/useProfile";
 import { useSession } from "@/hooks/useSession";
@@ -123,7 +124,7 @@ describe("UserScreen", () => {
     expect(
       screen.getByText("Não foi possível carregar seu resumo."),
     ).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("profile-retry"));
+    await fireEvent.press(screen.getByText("Tentar novamente"));
     expect(mockRefetch).toHaveBeenCalledTimes(1);
   });
 
@@ -158,16 +159,38 @@ describe("UserScreen", () => {
     ).toBeTruthy();
   });
 
-  it("calls signOut when pressing the logout button", async () => {
+  it("asks before signing out and signs out on confirm", async () => {
     mockProfile("success", profile);
     mockSignOut.mockResolvedValueOnce(undefined);
+    const alertSpy = jest
+      .spyOn(Alert, "alert")
+      .mockImplementation((_title, _message, buttons) => {
+        (buttons as AlertButton[] | undefined)
+          ?.find((button) => button.text === "Sair")
+          ?.onPress?.();
+      });
 
     const screen = await render(<UserScreen />);
     await fireEvent.press(screen.getByTestId("logout-button"));
 
+    expect(alertSpy).toHaveBeenCalledWith(
+      "Sair da conta?",
+      expect.any(String),
+      expect.any(Array),
+    );
     await waitFor(() => {
       expect(mockSignOut).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("does not sign out when the confirmation is cancelled", async () => {
+    mockProfile("success", profile);
+    jest.spyOn(Alert, "alert").mockImplementation(() => {});
+
+    const screen = await render(<UserScreen />);
+    await fireEvent.press(screen.getByTestId("logout-button"));
+
+    expect(mockSignOut).not.toHaveBeenCalled();
   });
 
   it("shows only a loading indicator while there is no user", async () => {
