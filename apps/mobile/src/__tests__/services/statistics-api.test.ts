@@ -4,6 +4,7 @@ import {
   getHabitStatistics,
   getProfile,
   getUserStatistics,
+  statisticsKeys,
 } from "@/services/statistics-api";
 import type { StatisticsParams } from "@/services/types/statistics";
 
@@ -68,6 +69,14 @@ describe("getHabitStatistics", () => {
     expect(requestedUrl()).toBe("/user/statistics/habits/h1?days=90");
   });
 
+  it("sends mode and days", async () => {
+    await getHabitStatistics("h1", { mode: "rolling", days: 7 });
+
+    expect(requestedUrl()).toBe(
+      "/user/statistics/habits/h1?mode=rolling&days=7",
+    );
+  });
+
   it("uses the API defaults when no filter is given", async () => {
     await getHabitStatistics("h1");
 
@@ -88,6 +97,26 @@ describe("getHabitCalendar", () => {
     expect(requestedUrl()).toBe(
       "/user/statistics/habits/h1/calendar?month=2026-10",
     );
+  });
+});
+
+describe("statisticsKeys", () => {
+  it("keys habit statistics by habit and window", () => {
+    expect(statisticsKeys.habit("h1", 7)).toEqual([
+      "/user/statistics/habits/h1",
+      7,
+    ]);
+  });
+
+  it("keys the calendar by habit and month, `null` for the current month", () => {
+    expect(statisticsKeys.calendar("h1", null)).toEqual([
+      "/user/statistics/habits/h1/calendar",
+      null,
+    ]);
+    expect(statisticsKeys.calendar("h1", "2026-10")).toEqual([
+      "/user/statistics/habits/h1/calendar",
+      "2026-10",
+    ]);
   });
 });
 

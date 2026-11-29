@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { SWRConfig } from "swr";
 import HabitStatsSection from "@/components/habit-detail/habit-stats-section";
 import { ApiError } from "@/services/api";
@@ -8,10 +8,23 @@ import type {
   HabitStatisticsItem,
 } from "@/services/types/statistics";
 
+// Captura os callbacks de foco para simular voltar para a tela
+let mockFocusEffects: Array<() => void> = [];
+
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
   return {
-    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+    useFocusEffect: (effect: () => void) => {
+      useEffect(() => {
+        mockFocusEffects.push(effect);
+        effect();
+        return () => {
+          mockFocusEffects = mockFocusEffects.filter(
+            (registered) => registered !== effect,
+          );
+        };
+      }, [effect]);
+    },
   };
 });
 
@@ -87,6 +100,7 @@ async function renderSection() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockFocusEffects = [];
   mockGetStats.mockResolvedValue(makeStats());
 });
 
@@ -102,6 +116,8 @@ describe("HabitStatsSection", () => {
     expect(screen.getByTestId("checkins-bar-2026-11-11")).toBeTruthy();
     expect(screen.getByText("10/11 a 12/11")).toBeTruthy();
     expect(mockGetStats).toHaveBeenCalledWith("h1", { days: 30 });
+    // Uma barra por dia da janela, inclusive os dias sem check-in
+    expect(screen.getAllByTestId(/^checkins-bar-/)).toHaveLength(3);
   });
 
   it("asks again with the chosen window", async () => {
@@ -112,6 +128,63 @@ describe("HabitStatsSection", () => {
 
     expect(mockGetStats).toHaveBeenLastCalledWith("h1", { days: 90 });
     expect(await screen.findByText("Constância em 90 dias")).toBeTruthy();
+  });
+
+  it("offers the 7, 30 and 90-day windows", async () => {
+    const screen = await renderSection();
+    await screen.findByText("88,9%");
+
+    expect(screen.getByTestId("habit-stats-days-7")).toBeTruthy();
+    expect(screen.getByTestId("habit-stats-days-30")).toBeTruthy();
+    expect(screen.getByTestId("habit-stats-days-90")).toBeTruthy();
+  });
+
+  it("asks again with a 7-day window", async () => {
+    const screen = await renderSection();
+    await screen.findByText("88,9%");
+
+    await fireEvent.press(screen.getByTestId("habit-stats-days-7"));
+
+    expect(mockGetStats).toHaveBeenLastCalledWith("h1", { days: 7 });
+    expect(await screen.findByText("Constância em 7 dias")).toBeTruthy();
+  });
+
+  it("shows the check-ins and consistency of the chosen window", async () => {
+    // Números e constância mudam com a janela pedida à API
+    mockGetStats.mockImplementation(async (_habitId, params) => {
+      const days = params?.days ?? 30;
+      return makeStats({
+        progress: {
+          ...progress,
+          consistency:
+            days === 7
+              ? { completed_periods: 3, total_periods: 7, rate: 42.9 }
+              : { completed_periods: 16, total_periods: 18, rate: 88.9 },
+        },
+      });
+    });
+    const screen = await renderSection();
+    expect(await screen.findByText("88,9%")).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId("habit-stats-days-7"));
+
+    expect(await screen.findByText("42,9%")).toBeTruthy();
+    expect(screen.getByText("3 de 7 períodos")).toBeTruthy();
+  });
+
+  it("loads again when the screen regains focus", async () => {
+    // Check-ins e metas mudam em outras telas
+    const screen = await renderSection();
+    await screen.findByText("88,9%");
+    const callsBefore = mockGetStats.mock.calls.length;
+
+    await act(async () => {
+      for (const effect of mockFocusEffects) effect();
+    });
+
+    await waitFor(() =>
+      expect(mockGetStats.mock.calls.length).toBeGreaterThan(callsBefore),
+    );
   });
 
   it("says there is no data instead of showing 0%", async () => {
