@@ -1,7 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
+  type GestureResponderEvent,
+  type MeasureOnSuccessCallback,
+  PanResponder,
+  type PanResponderGestureState,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -32,6 +37,118 @@ const DIMMED_OPACITY = 0.3;
 const ENTER_DURATION = 700;
 const ENTER_TURN = "-40deg";
 const ENTER_SCALE = 0.85;
+// Giro com o dedo: só vira arrasto depois de andar alguns pixels, para o
+// toque numa fatia (ou no centro) continuar funcionando
+const DRAG_THRESHOLD = 6;
+// Ao soltar, a roda segue girando e para aos poucos (0 a 1: maior, mais longe)
+const SPIN_DECELERATION = 0.996;
+// Velocidade mínima (graus por ms) para seguir girando depois de soltar
+const MIN_SPIN_VELOCITY = 0.05;
+
+// Ângulo do ponto em volta do centro, em graus
+function angleAround(x: number, y: number, cx: number, cy: number) {
+  return (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+}
+
+// Diferença entre dois ângulos pelo caminho mais curto (-180 a 180)
+function angleDelta(from: number, to: number) {
+  return ((to - from + 540) % 360) - 180;
+}
+
+/**
+ * Faz a roda girar com o gesto: o ângulo do dedo em volta do centro vira a
+ * rotação, e ao soltar ela continua com a velocidade do gesto.
+ */
+function useSpin() {
+  // Criado uma vez: o estado do gesto vive aqui dentro e só muda nos eventos
+  const [spin] = useState(() => {
+    const rotation = new Animated.Value(0);
+    const gesture = {
+      cx: 0,
+      cy: 0,
+      angle: 0,
+      lastTouch: 0,
+      lastTime: 0,
+      velocity: 0,
+      // O último toque virou arrasto: o soltar não seleciona a fatia
+      dragged: false,
+    };
+
+    const touchAngle = ({ pageX, pageY }: { pageX: number; pageY: number }) =>
+      angleAround(pageX, pageY, gesture.cx, gesture.cy);
+    const passedThreshold = (
+      _event: GestureResponderEvent,
+      { dx, dy }: PanResponderGestureState,
+    ) => Math.hypot(dx, dy) > DRAG_THRESHOLD;
+
+    // A posição da roda muda com a rolagem: mede a cada toque, antes do
+    // arrasto. Na web o alvo é um elemento do DOM; no nativo, uma View.
+    const handleTouchStart = (event: GestureResponderEvent) => {
+      gesture.dragged = false;
+      const target = event.currentTarget as unknown;
+      if (Platform.OS === "web") {
+        const rect = (target as HTMLElement).getBoundingClientRect();
+        gesture.cx = rect.left + rect.width / 2 + window.scrollX;
+        gesture.cy = rect.top + rect.height / 2 + window.scrollY;
+        return;
+      }
+      (
+        target as { measure: (callback: MeasureOnSuccessCallback) => void }
+      ).measure((_x, _y, width, height, pageX, pageY) => {
+        gesture.cx = pageX + width / 2;
+        gesture.cy = pageY + height / 2;
+      });
+    };
+
+    const responder = PanResponder.create({
+      onMoveShouldSetPanResponder: passedThreshold,
+      onMoveShouldSetPanResponderCapture: passedThreshold,
+      onPanResponderGrant: ({ nativeEvent }) => {
+        gesture.dragged = true;
+        rotation.stopAnimation((value) => {
+          gesture.angle = value;
+        });
+        gesture.lastTouch = touchAngle(nativeEvent);
+        gesture.lastTime = Date.now();
+        gesture.velocity = 0;
+      },
+      onPanResponderMove: ({ nativeEvent }) => {
+        const touch = touchAngle(nativeEvent);
+        const delta = angleDelta(gesture.lastTouch, touch);
+        const now = Date.now();
+        const elapsed = now - gesture.lastTime;
+        if (elapsed > 0) gesture.velocity = delta / elapsed;
+        gesture.angle += delta;
+        gesture.lastTouch = touch;
+        gesture.lastTime = now;
+        rotation.setValue(gesture.angle);
+      },
+      onPanResponderRelease: () => {
+        // Parou antes de soltar: não sai girando com a velocidade antiga
+        const idle = Date.now() - gesture.lastTime > 80;
+        if (idle || Math.abs(gesture.velocity) < MIN_SPIN_VELOCITY) return;
+        Animated.decay(rotation, {
+          velocity: gesture.velocity,
+          deceleration: SPIN_DECELERATION,
+          useNativeDriver: false,
+        }).start();
+      },
+      // Girando, a rolagem da tela não rouba o gesto
+      onPanResponderTerminationRequest: () => false,
+    });
+
+    return {
+      rotate: rotation.interpolate({
+        inputRange: [0, 360],
+        outputRange: ["0deg", "360deg"],
+      }),
+      wasDragged: () => gesture.dragged,
+      handlers: { ...responder.panHandlers, onTouchStart: handleTouchStart },
+    };
+  });
+
+  return spin;
+}
 
 export interface MembersCircleProps {
   members: MemberPeriod[];
@@ -68,6 +185,12 @@ export default function MembersCircle({
     animation.start();
     return () => animation.stop();
   }, [enter]);
+  const spin = useSpin();
+  // Tocar na fatia escolhe a pessoa; o fim de um giro não conta como toque
+  const selectSlice = (id: string, isSelected: boolean) => {
+    if (spin.wasDragged()) return;
+    onSelect(isSelected ? null : id);
+  };
 
   const nameOf = (member: MemberPeriod) =>
     member.user.id === userId ? "Você" : member.user.username;
@@ -108,51 +231,68 @@ export default function MembersCircle({
 
   return (
     <View testID="members-circle" style={styles.container}>
-      <View style={styles.wheel}>
+      <View
+        testID="circle-wheel"
+        accessibilityHint="Arraste em volta para girar a roda"
+        style={styles.wheel}
+        {...spin.handlers}
+      >
         <Animated.View
-          style={[
-            styles.drawing,
-            {
-              opacity: enter,
-              transform: [
-                {
-                  rotate: enter.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [ENTER_TURN, "0deg"],
-                  }),
-                },
-                {
-                  scale: enter.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [ENTER_SCALE, 1],
-                  }),
-                },
-              ],
-            },
-          ]}
+          style={[styles.drawing, { transform: [{ rotate: spin.rotate }] }]}
         >
-          <Svg width={DRAW} height={DRAW}>
-            {slices.map(
-              ({ member, color, track, fill, isSelected, dimmed, dx, dy }) => (
-                <G
-                  key={member.user.id}
-                  testID={`circle-slice-${member.user.id}`}
-                  opacity={dimmed ? DIMMED_OPACITY : 1}
-                  transform={`translate(${dx} ${dy})`}
-                  onPress={() => onSelect(isSelected ? null : member.user.id)}
-                  accessibilityLabel={`${member.user.username}, ${member.done} de ${member.total} metas`}
-                >
-                  <Path
-                    d={track}
-                    fill={theme.colors.heroRaised}
-                    stroke={color}
-                    strokeWidth={isSelected ? 2.5 : 1}
-                  />
-                  {fill && <Path d={fill} fill={color} />}
-                </G>
-              ),
-            )}
-          </Svg>
+          <Animated.View
+            style={[
+              {
+                opacity: enter,
+                transform: [
+                  {
+                    rotate: enter.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [ENTER_TURN, "0deg"],
+                    }),
+                  },
+                  {
+                    scale: enter.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [ENTER_SCALE, 1],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            <Svg width={DRAW} height={DRAW}>
+              {slices.map(
+                ({
+                  member,
+                  color,
+                  track,
+                  fill,
+                  isSelected,
+                  dimmed,
+                  dx,
+                  dy,
+                }) => (
+                  <G
+                    key={member.user.id}
+                    testID={`circle-slice-${member.user.id}`}
+                    opacity={dimmed ? DIMMED_OPACITY : 1}
+                    transform={`translate(${dx} ${dy})`}
+                    onPress={() => selectSlice(member.user.id, isSelected)}
+                    accessibilityLabel={`${member.user.username}, ${member.done} de ${member.total} metas`}
+                  >
+                    <Path
+                      d={track}
+                      fill={theme.colors.heroRaised}
+                      stroke={color}
+                      strokeWidth={isSelected ? 2.5 : 1}
+                    />
+                    {fill && <Path d={fill} fill={color} />}
+                  </G>
+                ),
+              )}
+            </Svg>
+          </Animated.View>
         </Animated.View>
 
         <Pressable
@@ -223,6 +363,10 @@ const styles = StyleSheet.create({
     height: SIZE,
     alignItems: "center",
     justifyContent: "center",
+    // Na web o navegador não rola a página nem seleciona texto ao girar
+    ...Platform.select({
+      web: { touchAction: "none", userSelect: "none" } as object,
+    }),
   },
   drawing: {
     position: "absolute",
