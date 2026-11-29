@@ -7,6 +7,7 @@ export const APP_NAME = "Habbit";
  */
 export const PAGE_TITLES: Record<string, string> = {
   "": APP_NAME,
+  welcome: APP_NAME,
   "(auth)/login": "Entrar",
   "(auth)/signup": "Criar conta",
   "(app)/(tabs)": "Painel",
