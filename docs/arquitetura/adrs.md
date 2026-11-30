@@ -16,7 +16,7 @@ Este catálogo registra as principais **Decisões de Arquitetura (*Architecture 
 | **[ADR-006](#adr-006-stack-mobile-com-expo-router-axios-refresh-queue-e-swr)** | Stack Mobile com Expo Router, Fila de Refresh no Axios e Cache Reativo SWR | **Aceito** | `C4-RNF-06`, `C3-RNF-04`, `R-02` | v3.0 |
 | **[ADR-007](#adr-007-grupos-multi-habito-trava-pessimista-sucessao-e-estado-sob-demanda)** | Grupos Multi-hábito, Trava Pessimista (`FOR UPDATE`), Sucessão e Estado Sob Demanda | **Aceito** | `C5-RF-11` a `C5-RF-13`, `D-05`, `D-06` | v4.0 |
 | **[ADR-008](#adr-008-feed-de-grupo-com-paginacao-por-cursor-opaco-e-polling-sem-websocket)** | Feed de Grupo com Paginação por Cursor Opaco e *Polling* (sem WebSocket) | **Aceito** | `C7-RF-17`, `US-30`, `D-07` | v4.0 |
-| **[ADR-009](#adr-009-armazenamento-de-fotos-de-check-in-em-object-storage-s3-compativel-cloudflare-r2)** | Armazenamento de Fotos de Check-in em Object Storage S3-Compatível (Cloudflare R2) | **Aceito (S6)** | `C7-RF-16`, `C7-RNF-07`, `US-28`, `US-29` | v4.0 |
+| **[ADR-009](#adr-009-armazenamento-de-fotos-de-check-in-em-object-storage-s3-compativel-cloudflare-r2)** | Armazenamento de Fotos de Check-in em Object Storage S3-Compatível (Cloudflare R2) | **Aceito** | `C7-RF-16`, `C7-RNF-07`, `US-28`, `US-29` | v4.0 |
 | **[ADR-010](#adr-010-hospedagem-serverless-da-api-na-vercel-hobby-e-postgresql-17-no-neon-free)** | Hospedagem *Serverless* da API na Vercel Hobby (`gru1`) e PostgreSQL 17 no Neon Free (`aws-sa-east-1`) | **Aceito** | `C1-RNF-02`, `C4-RNF-05` | v4.1 |
 | **[ADR-011](#adr-011-entrega-oficial-via-expo-web-pwa-e-retirada-do-nginx)** | Entrega Oficial via Expo Web (PWA) e Retirada do NGINX | **Aceito** | `C1-RNF-02`, `C4-RNF-06` | v4.1 |
 | **[ADR-012](#adr-012-publicacao-manual-por-cli-e-script-local-sem-tokens-no-github)** | Publicação Manual por CLI e Script Local (`scripts/deploy.sh`) sem Tokens no GitHub | **Aceito** | `C1-RNF-01` a `03` | v4.1 |
@@ -108,9 +108,9 @@ Este catálogo registra as principais **Decisões de Arquitetura (*Architecture 
 
 ## ADR-009: Armazenamento de Fotos de Check-in em Object Storage S3-Compatível (Cloudflare R2)
 
-- **Status:** Aceito (Sprint 6 / v4.0 — em implementação)
+- **Status:** Aceito e implementado (Sprint 6 / v4.1, migração `fe2371e1b181`)
 - **Contexto:** Salvar binários de imagem diretamente no PostgreSQL degrada backups e consultas, enquanto serviços de *object storage* convencionais cobram tráfego de saída (*egress*) na exibição de fotos em feeds.
-- **Decisão:** Adotar o **Cloudflare R2** acessado via SDK `boto3` (API S3-compatível), isolado por uma interface `Storage` com implementações `S3Storage` (produção) e `FakeStorage` (testes automatizados), armazenando versão cheia e miniatura acessadas por URLs temporárias assinadas e removidas automaticamente nas exclusões (`FOTO-1`–`FOTO-7`).
+- **Decisão:** Adotar o **Cloudflare R2** acessado via SDK `boto3` (API S3-compatível), isolado por uma interface `Storage` (`app/storage/`) com implementações `S3Storage` (produção, `STORAGE_BACKEND=r2`) e `FakeStorage` (desenvolvimento e testes, `STORAGE_BACKEND=memory`). Cada envio gera uma versão cheia (até 1280 px) e uma miniatura (até 320 px) em JPEG, com chaves novas por `uuid4`, acessadas por URLs temporárias assinadas e removidas nas substituições e exclusões (`FOTO-1`–`FOTO-7`). Objetos que sobrarem após falhas são recolhidos pela rotina manual `app.photos.sweep`.
 - **Consequências:** Zero custo de *egress*, conformidade com `C7-RNF-07`, banco relacional enxuto e suíte `pytest` rápida sem dependência de rede externa.
 
 ---
