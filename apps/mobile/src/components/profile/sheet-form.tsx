@@ -27,10 +27,16 @@ export function SheetTitle({
  * Erro sem campo (rede, muitas tentativas...), no topo do formulário. Mesmas
  * cores do ErrorBanner, com um título antes da mensagem.
  */
-export function FormError({ message }: { message: string }) {
+export function FormError({
+  message,
+  title = "Não foi possível salvar.",
+}: {
+  message: string;
+  title?: string;
+}) {
   return (
     <View testID="form-error" style={styles.error} accessibilityRole="alert">
-      <Text style={styles.errorTitle}>Não foi possível salvar.</Text>
+      <Text style={styles.errorTitle}>{title}</Text>
       <Text style={styles.errorText}>{message}</Text>
     </View>
   );
@@ -67,6 +73,10 @@ export interface FormButtonsProps {
   saving?: boolean;
   /** Frase acima dos botões enquanto salva */
   savingMessage?: string;
+  /** Texto do botão enquanto salva (ex.: "Excluindo...") */
+  savingLabel?: string;
+  /** `danger` para ações que não têm volta, como excluir a conta */
+  submitVariant?: "primary" | "danger";
 }
 
 /** Salvar (laranja) e cancelar (contorno). Salvando, os dois travam. */
@@ -78,6 +88,8 @@ export function FormButtons({
   submitDisabled = false,
   saving = false,
   savingMessage,
+  savingLabel = "Salvando...",
+  submitVariant = "primary",
 }: FormButtonsProps) {
   return (
     <View style={styles.buttons}>
@@ -86,16 +98,24 @@ export function FormButtons({
       )}
       <Button
         testID="form-submit"
+        variant={submitVariant}
         width="full"
         onPress={onSubmit}
         disabled={submitDisabled || saving}
         prefix={
           saving ? (
-            <ActivityIndicator size="small" color={theme.colors.surface} />
+            <ActivityIndicator
+              size="small"
+              color={
+                submitVariant === "danger"
+                  ? theme.colors.danger
+                  : theme.colors.surface
+              }
+            />
           ) : undefined
         }
       >
-        {saving ? "Salvando..." : submitLabel}
+        {saving ? savingLabel : submitLabel}
       </Button>
       <Button
         testID="form-cancel"
