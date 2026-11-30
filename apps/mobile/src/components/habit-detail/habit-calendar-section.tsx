@@ -14,7 +14,8 @@ import { getHabitCalendar, statisticsKeys } from "@/services/statistics-api";
 import type { CalendarDayState } from "@/services/types/statistics";
 import { formatApiMonth, parseApiDate, shiftApiMonth } from "@/utils/date";
 
-const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+// Mesmo cabeçalho de dias do calendário da aba Check-in
+const WEEKDAYS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
 
 const STATE_LABELS: Record<CalendarDayState, string> = {
   completed: "cumprido",
@@ -92,20 +93,23 @@ export default function HabitCalendarSection({
 
     return (
       <Card testID="habit-calendar" style={styles.card}>
+        {/* Mês à esquerda e as setas juntas à direita, como na aba Check-in */}
         <View style={styles.header}>
-          <MonthButton
-            icon="chevron-left"
-            label="Mês anterior"
-            onPress={() => goTo(-1)}
-          />
           <Text style={styles.month} accessibilityRole="header">
             {formatApiMonth(calendar.month)}
           </Text>
-          <MonthButton
-            icon="chevron-right"
-            label="Próximo mês"
-            onPress={() => goTo(1)}
-          />
+          <View style={styles.navigation}>
+            <MonthButton
+              icon="chevron-left"
+              label="Mês anterior"
+              onPress={() => goTo(-1)}
+            />
+            <MonthButton
+              icon="chevron-right"
+              label="Próximo mês"
+              onPress={() => goTo(1)}
+            />
+          </View>
         </View>
 
         <Text style={styles.goal}>
@@ -198,6 +202,8 @@ const dayTextStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   card: {
     gap: 12,
+    padding: 16,
+    borderRadius: 20,
   },
   header: {
     flexDirection: "row",
@@ -205,9 +211,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   month: {
-    fontFamily: theme.font.semiBold,
-    fontSize: 16,
+    flexShrink: 1,
+    fontFamily: theme.font.bold,
+    fontSize: 20,
+    letterSpacing: -0.2,
     color: theme.colors.text,
+  },
+  navigation: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   monthButton: {
     width: 32,
@@ -224,7 +237,6 @@ const styles = StyleSheet.create({
     fontFamily: theme.font.regular,
     fontSize: 13,
     color: theme.colors.muted,
-    textAlign: "center",
   },
   grid: {
     flexDirection: "row",
@@ -233,19 +245,20 @@ const styles = StyleSheet.create({
   weekday: {
     width: `${100 / 7}%`,
     textAlign: "center",
-    paddingBottom: 6,
-    fontFamily: theme.font.medium,
-    fontSize: 12,
+    paddingBottom: 8,
+    fontFamily: theme.font.semiBold,
+    fontSize: 11,
+    letterSpacing: 0.5,
     color: theme.colors.muted,
   },
   cell: {
     width: `${100 / 7}%`,
     aspectRatio: 1,
-    padding: 3,
+    padding: 2.5,
   },
   day: {
     flex: 1,
-    borderRadius: theme.radius.md,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
   },

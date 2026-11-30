@@ -56,18 +56,28 @@ describe("HabitCard", () => {
       <HabitCard habit={makeHabit(makeProgress(2, "in_progress"))} />,
     );
 
-    expect(getByText("2/4 nesta semana")).toBeTruthy();
+    expect(getByText("2 de 4 nesta semana")).toBeTruthy();
     expect(getByText("4x por semana, fecha no domingo")).toBeTruthy();
     expect(getByTestId("habit-progress")).toBeTruthy();
   });
 
   it("highlights a habit at risk", async () => {
-    const { getByTestId } = await render(
+    const { getByText } = await render(
       <HabitCard habit={makeHabit(makeProgress(1, "at_risk"))} />,
     );
 
-    expect(getByTestId("habit-card")).toHaveStyle({
-      borderColor: theme.colors.gray300,
+    expect(getByText("Não pode faltar nenhum dia")).toHaveStyle({
+      color: theme.colors.warning,
+    });
+  });
+
+  it("shows the period status in green when the goal is met", async () => {
+    const { getByText } = await render(
+      <HabitCard habit={makeHabit(makeProgress(4, "completed"))} />,
+    );
+
+    expect(getByText("Meta do período cumprida")).toHaveStyle({
+      color: theme.colors.success,
     });
   });
 
