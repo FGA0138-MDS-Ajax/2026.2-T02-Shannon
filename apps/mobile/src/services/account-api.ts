@@ -1,5 +1,6 @@
 import { replaceTokens, request } from "@/services/api";
 import type {
+  AccountDelete,
   PasswordChange,
   TokenResponse,
   UserPublic,
@@ -34,4 +35,19 @@ export async function changePassword(data: PasswordChange): Promise<void> {
     body: JSON.stringify(data),
   });
   await replaceTokens(tokens);
+}
+
+/**
+ * Apaga a conta e todos os dados do usuário, sem volta. Sucesso é 204: quem
+ * chama faz o signOut(), porque todos os tokens já valem 401. Nos grupos, o
+ * back aplica a mesma regra do "Sair do grupo". Erros que a tela trata:
+ * - 400 `Senha atual incorreta.` (não desloga: o request() só renova no 401);
+ * - 422 senha vazia ou inválida (ver `getFieldErrors`);
+ * - 429 tentativas demais (ver `isRateLimited`).
+ */
+export function deleteAccount(data: AccountDelete): Promise<void> {
+  return request<void>(ME, {
+    method: "DELETE",
+    body: JSON.stringify(data),
+  });
 }

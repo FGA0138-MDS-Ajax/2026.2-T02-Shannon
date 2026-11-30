@@ -55,3 +55,8 @@ export interface PasswordChange {
   new_password: string;
   new_password_confirmation: string;
 }
+
+// Corpo do DELETE /auth/session/me. A senha vai como foi digitada (sem trim).
+export interface AccountDelete {
+  current_password: string;
+}
