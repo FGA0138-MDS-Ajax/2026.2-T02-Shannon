@@ -10,6 +10,7 @@ interface Tone {
   text: string;
   muted: string;
   chip: string;
+  border: string;
 }
 
 const TONES: Tone[] = [
@@ -18,30 +19,14 @@ const TONES: Tone[] = [
     text: theme.colors.surface,
     muted: "rgba(255, 255, 255, 0.82)",
     chip: "rgba(255, 255, 255, 0.22)",
-  },
-  {
-    background: theme.colors.primarySoft,
-    text: theme.colors.text,
-    muted: theme.colors.textSecondary,
-    chip: "rgba(255, 255, 255, 0.7)",
+    border: "rgba(255, 255, 255, 0.22)",
   },
   {
     background: theme.colors.hero,
     text: theme.colors.onHero,
     muted: theme.colors.onHeroMuted,
     chip: theme.colors.heroRaised,
-  },
-  {
-    background: theme.colors.gray100,
-    text: theme.colors.text,
-    muted: theme.colors.textSecondary,
-    chip: "rgba(255, 255, 255, 0.7)",
-  },
-  {
-    background: theme.colors.warningSoft,
-    text: theme.colors.text,
-    muted: theme.colors.textSecondary,
-    chip: "rgba(255, 255, 255, 0.7)",
+    border: theme.colors.heroBorder,
   },
 ];
 
@@ -50,6 +35,7 @@ const ENDED_TONE: Tone = {
   text: theme.colors.textSecondary,
   muted: theme.colors.muted,
   chip: "rgba(255, 255, 255, 0.7)",
+  border: theme.colors.subtle,
 };
 
 function toneFor(group: GroupListItem): Tone {
@@ -79,7 +65,7 @@ export default function GroupCard({ group, onPress }: GroupCardProps) {
       accessibilityLabel={`Grupo ${group.name}`}
       style={({ pressed }) => [
         styles.tile,
-        { backgroundColor: tone.background },
+        { backgroundColor: tone.background, borderColor: tone.border },
         pressed && styles.pressed,
       ]}
     >
@@ -146,6 +132,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.xl,
     padding: 16,
     justifyContent: "space-between",
+    borderWidth: 1,
   },
   pressed: {
     opacity: 0.85,
