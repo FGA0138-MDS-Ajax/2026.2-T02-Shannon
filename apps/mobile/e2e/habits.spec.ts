@@ -71,7 +71,7 @@ test.describe("Criação de hábitos", () => {
       hasText: "Ler 30 páginas",
     });
     await expect(card).toContainText("Leitura · Público");
-    await expect(card).toContainText("0/4 nesta semana");
+    await expect(card).toContainText("0 de 4 nesta semana");
     await expect(card).toContainText("4x por semana, fecha na sexta");
   });
 
