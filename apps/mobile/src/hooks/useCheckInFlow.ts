@@ -1,4 +1,3 @@
-import Alert from "@blazejkustra/react-native-alert";
 import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import {
@@ -28,6 +27,7 @@ import type {
   HabitCategory,
   HabitOptionsPage,
 } from "@/services/types/habits";
+import Alert from "@/utils/alert";
 import {
   localPhotoErrorMessage,
   type PreparedPhoto,

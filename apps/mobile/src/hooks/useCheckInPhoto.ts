@@ -1,4 +1,3 @@
-import Alert from "@blazejkustra/react-native-alert";
 import { router } from "expo-router";
 import { useState, useTransition } from "react";
 import { useSWRConfig } from "swr";
@@ -9,6 +8,7 @@ import {
   removeCheckInPhoto,
   uploadCheckInPhoto,
 } from "@/services/check-ins-api";
+import Alert from "@/utils/alert";
 import {
   localPhotoErrorMessage,
   type PhotoSource,
