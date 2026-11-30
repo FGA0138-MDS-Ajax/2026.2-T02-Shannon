@@ -14,7 +14,7 @@ flowchart LR
     P["PROCESSOS\n• Ciclos iterativos e incrementais\n• Sprints semanais\n• Planejamento da Sprint\n• Desenvolvimento contínuo\n• Testes integrados\n• Revisão e Retrospectiva"]
     PR["PROCEDIMENTOS\n• Branching Model (developer / main)\n• Critérios de Aceite (Ready / Done)\n• Pair Programming e Refatoração"]
     ME["MÉTODOS\n• Priorização MoSCoW\n• Modelagem por User Stories\n• Estimativa relativa\n• TDD para regras centrais"]
-    FE["FERRAMENTAS\n• Git & GitHub (Versionamento / PRs)\n• GitHub Projects & Issues (Kanban)\n• Discord (Alinhamento diário)\n• Microsoft Teams (Reunião semanal)\n• Ruff, Biome, Pytest, Jest & Storybook"]
+    FE["FERRAMENTAS\n• Git & GitHub (Versionamento / PRs)\n• GitHub Projects & Issues (Kanban)\n• Discord (Alinhamento diário)\n• Microsoft Teams (Reunião semanal)\n• Ruff, Biome, Pytest, Jest, Storybook & Playwright"]
 
     M --> P --> PR
     PR --> ME
@@ -33,7 +33,7 @@ flowchart LR
   - **Critérios de Qualidade:** Transição obrigatória pelos marcos **Ready** (código, critérios de aceite e testes unitários concluídos) e **Done** (testes de regressão e CI verdes, além de *Pull Request* aprovado por par).
   - **Pair Programming e Refatoração Contínua (XP):** Aplicados diretamente nos módulos de maior criticidade algorítmica, como o motor de metas e streaks (`app/goals/streak.py`), o motor de estatísticas (`app/statistics/calculations.py`) e os fluxos de sessão (`app/auth/`).
 - **Métodos:** Priorização **MoSCoW** (*Must, Should, Could*), modelagem de requisitos centrada em **User Stories** com critérios de aceite verificáveis e **Test-Driven Development (TDD)** para as regras centrais de negócio.
-- **Ferramentas:** Git e GitHub para controle de versão, GitHub Projects e Issues para gestão visual do quadro Kanban e rastreamento de débitos técnicos, Discord para comunicação assíncrona diária, Microsoft Teams para ritos síncronos semanais, Ruff e Biome para padronização de código, e Pytest, Testcontainers, Jest, React Native Testing Library e Storybook para verificação de qualidade.
+- **Ferramentas:** Git e GitHub para controle de versão, GitHub Projects e Issues para gestão visual do quadro Kanban e rastreamento de débitos técnicos, Discord para comunicação assíncrona diária, Microsoft Teams para ritos síncronos semanais, Ruff, Biome e ESLint para padronização de código, e Pytest, Testcontainers, Jest, React Native Testing Library, Storybook e Playwright para verificação de qualidade.
 
 ---
 
@@ -47,7 +47,7 @@ A equipe é organizada em frentes complementares de gestão, desenvolvimento e g
 | :--- | :--- | :--- | :--- |
 | **Scrum Master** | Facilitar cerimônias ágeis, remover impedimentos operacionais, apoiar o refinamento do backlog com base nos requisitos e validar entregas semanais. | **Pedro Augusto Ornelas Silva** | — |
 | **Desenvolvimento Back-end** | Modelar o banco de dados PostgreSQL 17 e migrações Alembic, implementar rotas REST com FastAPI, arquitetura modular em camadas (`Router`, `Service`, `Repository`), autenticação JWT/Sessão e motores de metas e estatísticas. | **Caio Felipe Alcantara Nascimento** | **Pedro Oliveira Melo**, **José Luiz Barros Faria** |
-| **Desenvolvimento Front-end** | Desenvolver telas, rotas (Expo Router) e componentes mobile no React Native com Expo (TypeScript), estilização com `StyleSheet`/`theme.ts` e integração reativa com a API via Axios e SWR. | **Breno Gomes Cardoso** | **Isaque Victor Palhares Silva** |
+| **Desenvolvimento Front-end** | Desenvolver telas, rotas (Expo Router) e componentes mobile no React Native com Expo (TypeScript), estilização com `StyleSheet`/`theme.ts` e integração reativa com a API via `fetch` e SWR. | **Breno Gomes Cardoso** | **Isaque Victor Palhares Silva** |
 | **Analista de Qualidade Back-end (QA)** | Escrever e manter a suíte de testes unitários e de integração com Pytest e Testcontainers, validar cobertura de código e auditar regras de cálculo de streaks e estatísticas no servidor. | **João Vítor Sauma de Faria** | — |
 | **Analista de Qualidade Front-end (QA)** | Implementar testes de componentes, hooks e fluxos de tela com Jest e React Native Testing Library, além de manter o catálogo de componentes no Storybook. | **Isaque Ladeira Esteves** | — |
 | **Dono do Produto (Product Owner)** | Priorizar e refinar o backlog do produto, deliberar sobre alterações de escopo e validar as entregas ao fim de cada sprint. | **Professor da Disciplina** | Monitores da disciplina e representantes do público-alvo |
