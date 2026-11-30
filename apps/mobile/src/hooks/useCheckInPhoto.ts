@@ -1,6 +1,6 @@
+import Alert from "@blazejkustra/react-native-alert";
 import { router } from "expo-router";
 import { useState, useTransition } from "react";
-import { Alert } from "react-native";
 import { useSWRConfig } from "swr";
 import { ApiError } from "@/services/api";
 import { getErrorMessage } from "@/services/api-errors";

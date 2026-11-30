@@ -1,5 +1,5 @@
+import Alert from "@blazejkustra/react-native-alert";
 import { useState } from "react";
-import { Alert } from "react-native";
 import useSWR, { useSWRConfig } from "swr";
 import {
   type CheckInFieldErrors,
