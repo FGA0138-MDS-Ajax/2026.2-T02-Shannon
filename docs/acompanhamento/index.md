@@ -17,7 +17,7 @@ flowchart LR
     S3["Sprint 3\n25/10 – 01/11\nBE: Metas & Streaks\nFE: Hábitos & Check-ins"]
     S4["Sprint 4\n02/11 – 10/11\nBE: Estatísticas & Alembic\nFE: Metas, Progresso & SWR"]
     S5["Sprint 5\n10/11 – 17/11\nBE: Grupos, Feed & Ranking\nFE: Estatísticas na Home"]
-    S6["Sprint 6 (Atual)\n18/11 – em andamento\nBE: Fotos (R2) & Perfil\nFE: Home & Grupos"]
+    S6["Sprint 6 (Entrega Final)\n18/11 – 30/11\nBE: Fotos (R2), Perfil, Sec, E2E & Deploy\nFE: Grupos, Fotos, Perfil, Stats & PWA"]
 
     S1 --> S2 --> S3 --> S4 --> S5 --> S6
 ```
@@ -33,7 +33,7 @@ flowchart LR
 | **[Sprint 3](sprints/sprint-03.md)** | `25/10` – `01/11` | Metas e Motor de Streaks (`GOAL-1`–`GOAL-8` + `PR #81`) | Hábitos e Check-ins mobile (`#49`–`#54`) | **100,0%** (14/14) | **14,3%** (2/14) | **1** | Concluída ✅ |
 | **[Sprint 4](sprints/sprint-04.md)** | `02/11` – `10/11` | Estatísticas, Calendário e Alembic (`STAT-1`–`STAT-9`) | Metas, Progresso e SWR (`#92`–`#98` + `PR #91`) | **93,8%** (15/16) | **13,3%** (2/15) | **1** | Concluída ✅ |
 | **[Sprint 5](sprints/sprint-05.md)** | `10/11` – `17/11` | Grupos, Feed, Ranking e Stats (`GRP-1`–`GRP-12`) | Estatísticas na Home (`#132`–`#134`, `#141`) | **87,5%** (14/16) | **14,3%** (2/14) | **2** | Parcial ⚠️ |
-| **[Sprint 6](sprints/sprint-06.md)** | `18/11` – *atual* | Fotos no Check-in (Cloudflare R2) e Perfil (`FOTO-1`–`7`, `PERF-1`–`3`, `QA-1`) | Pendências da Home + consumo de Grupos | *Em andamento* | *Em apuração* | *Em redução* | Em andamento 🔄 |
+| **[Sprint 6](sprints/sprint-06.md)** | `18/11` – `30/11` | Fotos (R2), Perfil, LGPD, Deploy, Segurança (`SEC-1`–`3`) e E2E (`FOTO-1`–`7`, `PERF-1`–`3`, `DEPLOY-1`–`6`, `E2E-1`–`3`) | Pendências Home, Grupos, Fotos, Perfil, Stats do Hábito, Redesign, LGPD e PWA | **97,6%** (41/42) | **14,6%** (6/41) | **1** | Concluída ✅ |
 
 Para análise detalhada dos indicadores, histórico completo de débitos técnicos (`DT-01` a `DT-05`) e tomada de decisão gerencial, consulte o **[Painel Consolidado de Métricas GQM](metricas-coletas.md)**.
 
@@ -41,12 +41,13 @@ Para análise detalhada dos indicadores, histórico completo de débitos técnic
 
 ## 3. Evolução da Base de Código e Testes Automatizados
 
-Ao longo das cinco primeiras sprints concluídas, a suíte de testes automatizados cresceu de forma contínua em ambas as frentes:
+Ao longo das seis sprints concluídas, a suíte de testes automatizados cresceu de forma contínua em ambas as frentes, culminando na adição de testes de sistema E2E (**Pytest E2E** na API e **Playwright** na PWA):
 
-| Marco | Funções de Teste na API (`pytest`) | Suítes de Teste no Mobile (`jest`) | Destaque de Qualidade |
+| Marco | Funções de Teste na API (`pytest`) | Suítes de Teste no Mobile (`jest` / `playwright`) | Destaque de Qualidade |
 | :---: | :---: | :---: | :--- |
 | **Sprint 1** | **85** testes (`auth`) | Setup inicial | Introdução de Testcontainers (PostgreSQL 17 descartável) e CI (`api-tests.yaml`). |
 | **Sprint 2** | **114** testes (`auth` + `habits` + `checkins`) | Autenticação (`auth-context`, `api`, `token-storage`) | Validação de privacidade `404`/`403` e transações "tudo ou nada" em check-ins. |
 | **Sprint 3** | **111** funções de teste (com testes parametrizados de `goals`) | Fluxos de hábitos e check-ins (`check-in`, `habits-check-ins-api`, `duration`) | Testes unitários puros para o motor de streaks (`day`, `week`, `month`) e relógio fixo. |
 | **Sprint 4** | **196** funções (**233** casos coletados) | Metas, progresso, `user` e `calendar` | Testes automatizados de migrações Alembic (`test_migrations.py`) e limite fixo de queries SQL. |
 | **Sprint 5** | **452** funções (**64** arquivos de teste na API) | **152** casos de teste em **25** arquivos (`statistics-panel`, `useUserStatistics`, etc.) | Testes de concorrência (`SELECT ... FOR UPDATE`), cursor opaco de feed, ranking e matriz de permissões. |
+| **Sprint 6 (Final)** | **665** funções + **7** E2E (**91** arquivos na API) | **378** casos Jest/RNTL (**53** arquivos) + **28** E2E Playwright (**6** arquivos) | Cobertura ponta a ponta (fotos R2, perfil/LGPD, rate limit Redis, grupos, segurança IDOR e PWA real contra PostgreSQL 17). |
