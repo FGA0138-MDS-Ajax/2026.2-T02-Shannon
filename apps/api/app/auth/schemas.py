@@ -173,6 +173,12 @@ class UserUpdate(BaseModel):
     return self
 
 
+class AccountDelete(BaseModel):
+  """corpo do DELETE /auth/session/me. A senha não perde os espaços."""
+
+  current_password: Annotated[str, NoNul] = Field(min_length=1)
+
+
 class SignupResponse(BaseModel):
   """resposta do POST /auth/signup."""
 

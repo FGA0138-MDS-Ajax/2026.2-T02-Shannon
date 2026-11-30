@@ -134,6 +134,7 @@ As rotas sensíveis respondem **429** com `{"detail": "Muitas tentativas. Tente 
 | `POST /auth/signup` | IP | `RATE_LIMIT_SIGNUP` | `30/minute;200/hour` |
 | `POST /auth/refresh` | IP | `RATE_LIMIT_REFRESH` | `120/minute` |
 | `PUT /auth/session/me/password` | usuário | `RATE_LIMIT_PASSWORD` | `5/15minutes` |
+| `DELETE /auth/session/me` (excluir conta) | usuário | `RATE_LIMIT_PASSWORD` | `5/15minutes` |
 | `PUT /check-ins/{id}/photo` | usuário | `RATE_LIMIT_PHOTO` | `10/minute` |
 | `POST /groups/join` e `GET /groups/invite/{code}` | usuário | `RATE_LIMIT_GROUP_INVITE` | `10/minute` |
 
