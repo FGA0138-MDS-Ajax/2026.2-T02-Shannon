@@ -64,7 +64,7 @@ def cors_options(cfg: Settings) -> dict[str, Any]:
 
 app = FastAPI(lifespan=lifespan, **docs_urls(settings))
 
-# Rate limit (SEC-2a) e validação em português. As respostas dos handlers passam pelo CORS abaixo.
+# Rate limit (SEC-2a) e validação em português. Os handlers passam pelo CORS abaixo.
 app.state.limiter = limiter
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)

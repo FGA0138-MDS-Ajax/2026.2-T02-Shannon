@@ -58,7 +58,9 @@ def test_traduz_email_invalido_e_remove_prefixo_value_error() -> None:
     _translate_error_message(
       {
         "type": "value_error",
-        "msg": "value is not a valid email address: An email address must have an @-sign.",
+        "msg": (
+          "value is not a valid email address: An email address must have an @-sign."
+        ),
       }
     )
     == "Informe um e-mail válido."
