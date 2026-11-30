@@ -55,14 +55,14 @@ O armazenamento de fotos utiliza o **Cloudflare R2** (API compatível com S3) em
 
 ### Variáveis de ambiente
 
-| Variável | Descrição |
-|---|---|
-| `STORAGE_BACKEND` | Backend de armazenamento: `memory` (padrão local) ou `r2` (Cloudflare R2). |
-| `R2_ENDPOINT_URL` | Endpoint S3 da conta Cloudflare R2 (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`). |
-| `R2_ACCESS_KEY_ID` | Access Key ID do token de API do R2 (obrigatório quando `STORAGE_BACKEND=r2`). |
-| `R2_SECRET_ACCESS_KEY` | Secret Access Key do token de API do R2 (obrigatório quando `STORAGE_BACKEND=r2`). |
-| `R2_BUCKET_NAME` | Nome do bucket (ex.: `habbit-photos-dev` em desenvolvimento, `habbit-photos-prod` em produção). |
-| `PHOTO_URL_EXPIRE_MINUTES` | Tempo de validade (em minutos) das URLs pré-assinadas de leitura (padrão: `30`). |
+| Variável                   | Descrição                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| `STORAGE_BACKEND`          | Backend de armazenamento: `memory` (padrão local) ou `r2` (Cloudflare R2).                      |
+| `R2_ENDPOINT_URL`          | Endpoint S3 da conta Cloudflare R2 (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`).           |
+| `R2_ACCESS_KEY_ID`         | Access Key ID do token de API do R2 (obrigatório quando `STORAGE_BACKEND=r2`).                  |
+| `R2_SECRET_ACCESS_KEY`     | Secret Access Key do token de API do R2 (obrigatório quando `STORAGE_BACKEND=r2`).              |
+| `R2_BUCKET_NAME`           | Nome do bucket (ex.: `habbit-photos-dev` em desenvolvimento, `habbit-photos-prod` em produção). |
+| `PHOTO_URL_EXPIRE_MINUTES` | Tempo de validade (em minutos) das URLs pré-assinadas de leitura (padrão: `30`).                |
 
 ### Uso local sem credenciais (`STORAGE_BACKEND=memory`)
 
@@ -102,14 +102,14 @@ Em produção, a API roda na **Vercel (Hobby)** na região `gru1` (São Paulo, c
 
 Além das variáveis de autenticação e do R2 (ver `.env.example`), produção utiliza:
 
-| Variável | Descrição |
-|---|---|
-| `DATABASE_URL` | URL do Neon **com `-pooler`** e `sslmode=require`, usada pela API em execução (com `pool_pre_ping=True` para reconexão após suspensão do Neon). |
-| `DIRECT_DATABASE_URL` | URL direta do Neon (**sem `-pooler`**, com `sslmode=require`), usada pelo Alembic nas migrações em produção. Localmente é opcional (fallback para `DATABASE_URL`). |
-| `CORS_ORIGINS` | **Obrigatória em produção.** Origens permitidas no CORS separadas por vírgula, sem barra no final (ex.: endereço da PWA na Vercel). Vazia ou `*` em produção impede a API de iniciar; localmente e em preview, vazio mantém `["*"]`. |
-| `JWT_SECRET_KEY` | Segredo de assinatura dos JWT, com **no mínimo 32 caracteres** (gere com `python -c "import secrets; print(secrets.token_urlsafe(48))"`). |
-| `ENABLE_DOCS` | Opcional. Com `true`, reabre `/docs`, `/redoc` e `/openapi.json` em produção (ex.: apresentações). Mantenha desligada no uso normal. |
-| `VERCEL_ENV` | Definida pela própria Vercel (`production`, `preview`...). **Não cadastre manualmente.** Com `production`, a API exige `CORS_ORIGINS` e fecha a documentação. |
+| Variável              | Descrição                                                                                                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`        | URL do Neon **com `-pooler`** e `sslmode=require`, usada pela API em execução (com `pool_pre_ping=True` para reconexão após suspensão do Neon).                                                                                      |
+| `DIRECT_DATABASE_URL` | URL direta do Neon (**sem `-pooler`**, com `sslmode=require`), usada pelo Alembic nas migrações em produção. Localmente é opcional (fallback para `DATABASE_URL`).                                                                   |
+| `CORS_ORIGINS`        | **Obrigatória em produção.** Origens permitidas no CORS separadas por vírgula, sem barra no final (ex.: endereço da PWA na Vercel). Vazia ou `*` em produção impede a API de iniciar; localmente e em preview, vazio mantém `["*"]`. |
+| `JWT_SECRET_KEY`      | Segredo de assinatura dos JWT, com **no mínimo 32 caracteres** (gere com `python -c "import secrets; print(secrets.token_urlsafe(48))"`).                                                                                            |
+| `ENABLE_DOCS`         | Opcional. Com `true`, reabre `/docs`, `/redoc` e `/openapi.json` em produção (ex.: apresentações). Mantenha desligada no uso normal.                                                                                                 |
+| `VERCEL_ENV`          | Definida pela própria Vercel (`production`, `preview`...). **Não cadastre manualmente.** Com `production`, a API exige `CORS_ORIGINS` e fecha a documentação.                                                                        |
 
 > Em produção a API **recusa iniciar** se `CORS_ORIGINS` estiver vazia ou for `*`, ou se `JWT_SECRET_KEY` tiver menos de 32 caracteres. Se a API não subir após um deploy, confira essas variáveis no escopo **Production** do projeto na Vercel.
 
@@ -127,16 +127,16 @@ Além das variáveis de autenticação e do R2 (ver `.env.example`), produção 
 
 As rotas sensíveis respondem **429** com `{"detail": "Muitas tentativas. Tente novamente em N segundos."}` e o cabeçalho `Retry-After` quando um cliente passa do limite (`app/rate_limit.py`, biblioteca [slowapi](https://slowapi.readthedocs.io/)).
 
-| Rota | Conta por | Variável | Padrão |
-|---|---|---|---|
-| `POST /auth/login` (só senha errada conta; login certo zera) | conta (`login`) | `RATE_LIMIT_LOGIN_ACCOUNT` | `5/minute;20/hour` |
-| `POST /auth/login` | IP | `RATE_LIMIT_LOGIN_IP` | `60/minute;600/hour` |
-| `POST /auth/signup` | IP | `RATE_LIMIT_SIGNUP` | `30/minute;200/hour` |
-| `POST /auth/refresh` | IP | `RATE_LIMIT_REFRESH` | `120/minute` |
-| `PUT /auth/session/me/password` | usuário | `RATE_LIMIT_PASSWORD` | `5/15minutes` |
-| `DELETE /auth/session/me` (excluir conta) | usuário | `RATE_LIMIT_PASSWORD` | `5/15minutes` |
-| `PUT /check-ins/{id}/photo` | usuário | `RATE_LIMIT_PHOTO` | `10/minute` |
-| `POST /groups/join` e `GET /groups/invite/{code}` | usuário | `RATE_LIMIT_GROUP_INVITE` | `10/minute` |
+| Rota                                                         | Conta por       | Variável                   | Padrão               |
+| ------------------------------------------------------------ | --------------- | -------------------------- | -------------------- |
+| `POST /auth/login` (só senha errada conta; login certo zera) | conta (`login`) | `RATE_LIMIT_LOGIN_ACCOUNT` | `5/minute;20/hour`   |
+| `POST /auth/login`                                           | IP              | `RATE_LIMIT_LOGIN_IP`      | `60/minute;600/hour` |
+| `POST /auth/signup`                                          | IP              | `RATE_LIMIT_SIGNUP`        | `30/minute;200/hour` |
+| `POST /auth/refresh`                                         | IP              | `RATE_LIMIT_REFRESH`       | `120/minute`         |
+| `PUT /auth/session/me/password`                              | usuário         | `RATE_LIMIT_PASSWORD`      | `5/15minutes`        |
+| `DELETE /auth/session/me` (excluir conta)                    | usuário         | `RATE_LIMIT_PASSWORD`      | `5/15minutes`        |
+| `PUT /check-ins/{id}/photo`                                  | usuário         | `RATE_LIMIT_PHOTO`         | `10/minute`          |
+| `POST /groups/join` e `GET /groups/invite/{code}`            | usuário         | `RATE_LIMIT_GROUP_INVITE`  | `10/minute`          |
 
 - **IP**: primeiro valor do `X-Forwarded-For`, que a Vercel sobrescreve (o cliente não consegue falsificar). Vários aparelhos na mesma rede (Wi-Fi da faculdade, 4G) dividem o mesmo IP, por isso esses limites são folgados e a proteção forte do login é **por conta**.
 - **Usuário**: o `sub` do access token (com assinatura conferida), então pessoas na mesma rede não se bloqueiam.
@@ -254,6 +254,10 @@ Com o banco de dados ativo, as migrações aplicadas (`uv run alembic upgrade he
 ```bash
 uv run fastapi dev app/main.py
 ```
+
+> [!TIP]
+> Antes de rodar, lembre se copiar o arquivo `.env.example` para `.env` e preencher as variáveis de ambiente necessárias
+> 
 
 A API estará acessível em: [http://localhost:8000](http://localhost:8000)
 

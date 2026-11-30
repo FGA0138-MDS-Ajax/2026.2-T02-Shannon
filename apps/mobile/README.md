@@ -50,6 +50,10 @@ No diretório `apps/mobile`, utilize os comandos abaixo:
 pnpm start
 ```
 
+> [!TIP]
+> Antes de rodar, lembre se copiar o arquivo `.env.example` para `.env` e preencher as variáveis de ambiente necessárias (como `API_URL`).
+> 
+
 Após iniciar, escaneie o QR Code exibido no terminal utilizando o aplicativo **Expo Go** (no Android) ou a câmera padrão (no iOS).
 
 ### Iniciar em Plataformas Específicas
