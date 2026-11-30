@@ -212,6 +212,46 @@ def test_password_change_limit_per_user(
   _assert_429(client.put("/auth/session/me/password", json=body, headers=headers))
 
 
+def test_delete_account_limit_per_user(
+  client: TestClient, set_limits: LimitSetter
+) -> None:
+  set_limits(password="2/minute")
+  headers = {
+    "Authorization": f"Bearer {_signup(client)['token']['access_token']}",
+  }
+  body = {"current_password": "nao-e-a-senha"}
+  for _ in range(2):
+    response = client.request("DELETE", "/auth/session/me", json=body, headers=headers)
+    assert response.status_code == 400
+
+  _assert_429(client.request("DELETE", "/auth/session/me", json=body, headers=headers))
+
+
+def test_delete_account_and_password_change_count_separately(
+  client: TestClient, set_limits: LimitSetter
+) -> None:
+  set_limits(password="2/minute")
+  headers = {
+    "Authorization": f"Bearer {_signup(client)['token']['access_token']}",
+  }
+  change = {
+    "current_password": "nao-e-a-senha",
+    "new_password": "NovaSenha123",
+    "new_password_confirmation": "NovaSenha123",
+  }
+  for _ in range(2):
+    client.put("/auth/session/me/password", json=change, headers=headers)
+  _assert_429(client.put("/auth/session/me/password", json=change, headers=headers))
+
+  response = client.request(
+    "DELETE",
+    "/auth/session/me",
+    json={"current_password": "nao-e-a-senha"},
+    headers=headers,
+  )
+  assert response.status_code == 400
+
+
 def test_photo_limit_counts_per_user_across_check_ins(
   client: TestClient,
   set_limits: LimitSetter,
