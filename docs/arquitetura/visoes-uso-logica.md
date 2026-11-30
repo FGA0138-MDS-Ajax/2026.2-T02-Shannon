@@ -30,7 +30,7 @@ Nos grupos de hábito, atuam dois perfis cumulativos:
 
 ---
 
-### 1.3. Fluxo de Criação de Hábito e Definição de Meta (Versão 3.0)
+### 1.3. Fluxo de Criação de Hábito e Definição de Meta
 
 A criação de um hábito é uma operação transacional que cria simultaneamente a entidade `Habit` e sua respectiva meta `Goal` (`POST /habits`). Na **Versão 3.0**, o fluxo suporta três períodos de meta (`day`, `week` e `month`):
 
@@ -56,7 +56,7 @@ flowchart TD
 ```
 
 ![Figura 04 – Diagrama de atividades da criação de hábito](../assets/images/diagrama-atividades-habito.png)
-*Figura 04 – Diagrama de atividades original da criação de hábito. Fonte: elaborado pelos autores (2026).*
+*Figura 04 – Diagrama de atividades original da criação de hábito (v2.0, mantido como registro histórico; o diagrama acima reflete o fluxo atual). Fonte: elaborado pelos autores (2026).*
 
 ---
 

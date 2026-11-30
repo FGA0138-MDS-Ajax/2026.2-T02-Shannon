@@ -132,7 +132,7 @@ classDiagram
 ```
 
 ![Figura 06 - Diagrama do Banco](../assets/images/diagrama-banco-v2.png)
-*Figura 06 – Diagrama original do banco de dados (v2.0). Fonte: elaborado pelos autores (2026).*
+*Figura 06 – Diagrama original do banco de dados (v2.0, mantido como registro histórico; o diagrama acima reflete a v4.1). Fonte: elaborado pelos autores (2026).*
 
 ---
 
