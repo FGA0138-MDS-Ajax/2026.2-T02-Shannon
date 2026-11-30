@@ -400,8 +400,11 @@ def test_invalid_body_answers_422_and_changes_nothing(client, test_engine, me, b
 
 
 def test_openapi_documents_the_route(client):
-  operation = client.get("/openapi.json").json()["paths"][URL]["delete"]
+  spec = client.get("/openapi.json").json()
+  operation = spec["paths"][URL]["delete"]
 
   assert operation["summary"] == "Excluir conta"
   assert set(operation["responses"]) == {"204", "400", "401", "422"}
-  assert "current_password" in str(operation["requestBody"])
+  ref = operation["requestBody"]["content"]["application/json"]["schema"]["$ref"]
+  body = spec["components"]["schemas"][ref.rsplit("/", 1)[-1]]
+  assert body["required"] == ["current_password"]
