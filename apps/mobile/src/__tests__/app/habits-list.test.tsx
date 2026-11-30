@@ -103,7 +103,7 @@ describe("HabitsScreen", () => {
   it("shows progress and legacy habits without progress in the list", async () => {
     const screen = await renderScreen();
 
-    expect(await screen.findByText("2/4 nesta semana")).toBeTruthy();
+    expect(await screen.findByText("2 de 4 nesta semana")).toBeTruthy();
     expect(screen.getByText("Sem meta · toque para definir")).toBeTruthy();
     expect(screen.getByText("Correr")).toBeTruthy();
     expect(screen.getByText("Ler")).toBeTruthy();
@@ -168,6 +168,6 @@ describe("HabitsScreen", () => {
     mockRequest.mockResolvedValue(habits);
     await fireEvent.press(screen.getByText("Tentar novamente"));
 
-    expect(await screen.findByText("2/4 nesta semana")).toBeTruthy();
+    expect(await screen.findByText("2 de 4 nesta semana")).toBeTruthy();
   });
 });

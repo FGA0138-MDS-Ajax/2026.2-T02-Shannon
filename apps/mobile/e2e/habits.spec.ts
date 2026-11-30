@@ -35,7 +35,7 @@ test.describe("Criação de hábitos", () => {
     const card = byTestId(page, "habit-card").filter({ hasText: "Correr 5 km" });
     await expect(card).toBeVisible();
     await expect(card).toContainText("Corrida · Privado");
-    await expect(card).toContainText("0/1 hoje");
+    await expect(card).toContainText("0 de 1 hoje");
     await expect(card).toContainText("Todo dia");
 
     await card.click();
@@ -71,7 +71,7 @@ test.describe("Criação de hábitos", () => {
       hasText: "Ler 30 páginas",
     });
     await expect(card).toContainText("Leitura · Público");
-    await expect(card).toContainText("0/4 nesta semana");
+    await expect(card).toContainText("0 de 4 nesta semana");
     await expect(card).toContainText("4x por semana, fecha na sexta");
   });
 

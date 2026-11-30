@@ -65,7 +65,7 @@ export function CheckInEditForm({ checkIn }: { checkIn: CheckIn }) {
   };
 
   return (
-    <FormScroll>
+    <FormScroll align="top">
       {formError && <ErrorBanner message={formError} />}
       <CheckInFields
         values={values}

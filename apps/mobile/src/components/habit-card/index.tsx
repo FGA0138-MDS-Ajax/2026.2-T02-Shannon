@@ -1,8 +1,21 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { currentPeriodPhrases, describeGoal } from "@/config/goal-labels";
-import { habitCategoryLabels } from "@/config/habit-categories";
+import { Lucide } from "@react-native-vector-icons/lucide";
+import { StyleSheet, Text, View } from "react-native";
+import { Badge, type BadgeTone, Card, ProgressBar } from "@/components/ui";
+import {
+  currentPeriodPhrases,
+  describeGoal,
+  describeProgressStatus,
+} from "@/config/goal-labels";
+import {
+  habitCategoryIcons,
+  habitCategoryLabels,
+} from "@/config/habit-categories";
 import { theme } from "@/config/theme";
-import type { Habit, HabitProgress } from "@/services/types/habits";
+import type {
+  Habit,
+  HabitProgress,
+  ProgressStatus,
+} from "@/services/types/habits";
 
 export interface HabitCardProps {
   /** `progress` vem em GET /habits; sem meta, fica `null` */
@@ -16,79 +29,74 @@ function describeOwner(habit: Habit): string {
   return habit.is_public ? "Público" : "Privado";
 }
 
+// Tom da etiqueta de situação: o mesmo das etiquetas do resto do app
+const statusTones: Record<ProgressStatus, BadgeTone> = {
+  completed: "success",
+  in_progress: "neutral",
+  at_risk: "warning",
+  failed: "danger",
+  ended: "neutral",
+};
+
+// Card da lista de hábitos, no mesmo desenho do card de hábito da Home
 export default function HabitCard({ habit, onPress }: HabitCardProps) {
   const isFinished = habit.status === "finished";
-  const isAtRisk = habit.progress?.status === "at_risk";
-  const owner = describeOwner(habit);
 
   return (
-    <Pressable
-      testID="habit-card"
-      onPress={onPress}
-      disabled={!onPress}
-      style={({ pressed }) => [
-        styles.card,
-        isAtRisk && styles.cardAtRisk,
-        pressed && styles.cardPressed,
-      ]}
-    >
+    <Card testID="habit-card" onPress={onPress} style={styles.card}>
       <View style={styles.titleRow}>
+        <View style={styles.icon}>
+          <Lucide
+            name={habitCategoryIcons[habit.category]}
+            size={16}
+            color={theme.colors.primaryDark}
+          />
+        </View>
         <Text style={styles.name} numberOfLines={2}>
           {habit.name}
         </Text>
-        {isFinished && (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>Encerrado</Text>
-          </View>
-        )}
+        {isFinished && <Badge label="Encerrado" />}
       </View>
       <Text style={styles.details}>
-        {habitCategoryLabels[habit.category]} · {owner}
+        {habitCategoryLabels[habit.category]} · {describeOwner(habit)}
       </Text>
 
       {habit.progress ? (
         <HabitProgressSummary progress={habit.progress} />
       ) : (
-        <View style={styles.progressSection}>
-          <Text style={habit.goal ? styles.goalSummary : styles.noGoal}>
-            {habit.goal
-              ? describeGoal(habit.goal)
-              : // Hábito criado antes das metas: a API manda goal null
-                "Sem meta · toque para definir"}
-          </Text>
-        </View>
+        <Text style={habit.goal ? styles.goalSummary : styles.noGoal}>
+          {habit.goal
+            ? describeGoal(habit.goal)
+            : // Hábito criado antes das metas: a API manda goal null
+              "Sem meta · toque para definir"}
+        </Text>
       )}
-    </Pressable>
+    </Card>
   );
 }
 
 function HabitProgressSummary({ progress }: { progress: HabitProgress }) {
   const { done, target_count } = progress.current_period;
-  const { period } = progress.goal;
-  const isCompleted = progress.status === "completed";
-  // `done` pode passar da meta; a barra para em 100%
-  const ratio = target_count > 0 ? Math.min(done / target_count, 1) : 0;
 
   return (
-    <View testID="habit-progress" style={styles.progressSection}>
+    <View testID="habit-progress" style={styles.progress}>
       <View style={styles.progressHeader}>
         <Text style={styles.progressCount}>
-          {done}/{target_count} {currentPeriodPhrases[period]}
+          {done} de {target_count} {currentPeriodPhrases[progress.goal.period]}
         </Text>
         <Text style={styles.goalRule}>{describeGoal(progress.goal)}</Text>
       </View>
 
-      <View
-        style={styles.progressTrack}
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 0, max: target_count, now: done }}
-      >
-        <View
-          style={[
-            styles.progressFill,
-            isCompleted && styles.progressFillCompleted,
-            { width: `${ratio * 100}%` },
-          ]}
+      {/* `done` pode passar da meta; a barra para em 100% */}
+      <ProgressBar
+        ratio={target_count > 0 ? done / target_count : 0}
+        tone={progress.status === "completed" ? "success" : "primary"}
+      />
+
+      <View style={styles.status}>
+        <Badge
+          label={describeProgressStatus(progress)}
+          tone={statusTones[progress.status]}
         />
       </View>
     </View>
@@ -97,55 +105,35 @@ function HabitProgressSummary({ progress }: { progress: HabitProgress }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    marginBottom: 12,
-  },
-  cardAtRisk: {
-    borderColor: theme.colors.gray300,
-  },
-  cardPressed: {
-    opacity: 0.8,
+    gap: 6,
   },
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-    marginBottom: 4,
+    gap: 10,
+  },
+  icon: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: theme.colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
   },
   name: {
     flex: 1,
     fontFamily: theme.font.semiBold,
-    fontSize: 16,
+    fontSize: 15,
     color: theme.colors.text,
-  },
-  badge: {
-    backgroundColor: theme.colors.border,
-    borderRadius: 9999,
-    paddingVertical: 2,
-    paddingHorizontal: 10,
-  },
-  badgeText: {
-    fontFamily: theme.font.medium,
-    fontSize: 12,
-    color: theme.colors.textSecondary,
   },
   details: {
     fontFamily: theme.font.regular,
-    fontSize: 14,
+    fontSize: 13,
     color: theme.colors.muted,
   },
-  progressSection: {
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    gap: 6,
+  progress: {
+    marginTop: 6,
+    gap: 8,
   },
   progressHeader: {
     flexDirection: "row",
@@ -154,8 +142,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   progressCount: {
-    fontFamily: theme.font.semiBold,
-    fontSize: 14,
+    fontFamily: theme.font.medium,
+    fontSize: 13,
     color: theme.colors.text,
   },
   goalRule: {
@@ -165,26 +153,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: theme.colors.muted,
   },
-  progressTrack: {
-    height: 6,
-    borderRadius: 9999,
-    backgroundColor: theme.colors.gray100,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 9999,
-    backgroundColor: theme.colors.primary,
-  },
-  progressFillCompleted: {
-    backgroundColor: theme.colors.success,
+  status: {
+    alignItems: "flex-start",
   },
   goalSummary: {
+    marginTop: 6,
     fontFamily: theme.font.regular,
     fontSize: 13,
     color: theme.colors.muted,
   },
   noGoal: {
+    marginTop: 6,
     fontFamily: theme.font.regular,
     fontSize: 13,
     fontStyle: "italic",

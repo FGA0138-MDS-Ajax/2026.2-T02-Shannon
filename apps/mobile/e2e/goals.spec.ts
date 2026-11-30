@@ -40,7 +40,7 @@ test.describe("Acompanhamento das metas", () => {
 
     await openTab(page, "Hábitos");
     const card = byTestId(page, "habit-card").filter({ hasText: habit.name });
-    await expect(card).toContainText("1/1 hoje");
+    await expect(card).toContainText("1 de 1 hoje");
     await card.click();
     await expect(goal).toContainText("1 de 1");
     await expect(byTestId(page, "goal-progress-status")).toHaveText(
@@ -61,7 +61,7 @@ test.describe("Acompanhamento das metas", () => {
     });
 
     const card = byTestId(page, "habit-card").filter({ hasText: habit.name });
-    await expect(card).toContainText("0/3 nesta semana");
+    await expect(card).toContainText("0 de 3 nesta semana");
     await expect(card).toContainText("3x por semana, fecha no domingo");
 
     await checkInViaUi(page, {
@@ -71,7 +71,7 @@ test.describe("Acompanhamento das metas", () => {
     });
 
     await openTab(page, "Hábitos");
-    await expect(card).toContainText("1/3 nesta semana");
+    await expect(card).toContainText("1 de 3 nesta semana");
     await card.click();
     const goal = byTestId(page, "goal-progress");
     await expect(goal).toContainText(/Semana de \d{2}\/\d{2} a \d{2}\/\d{2}/);

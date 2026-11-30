@@ -33,7 +33,7 @@ export default function DetailsStep({
   photo,
 }: DetailsStepProps) {
   return (
-    <FormScroll>
+    <FormScroll align="top">
       {formError && <ErrorBanner message={formError} />}
       <CheckInFields values={values} errors={errors} onChange={onChange} />
       <PhotoField {...photo} disabled={submitting} />

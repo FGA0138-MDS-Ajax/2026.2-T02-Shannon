@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import useSWR from "swr";
 import Button from "@/components/button";
 import HabitCard from "@/components/habit-card";
@@ -10,21 +10,32 @@ import {
   ErrorBanner,
   FilterChips,
   FloatingAction,
+  HeroLayout,
   Loading,
-  Screen,
-  ScreenHeader,
 } from "@/components/ui";
 import { theme } from "@/config/theme";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useRefreshOnFocus } from "@/hooks/useRefreshOnFocus";
 import { request } from "@/services/api";
 import { getErrorMessage } from "@/services/api-errors";
 import { habitKeys } from "@/services/habits-api";
 import type { HabitStatus, HabitWithProgress } from "@/services/types/habits";
+import { plural } from "@/utils/text";
 
 const filters: ChipOption<HabitStatus>[] = [
   { value: "active", label: "Ativos" },
   { value: "finished", label: "Encerrados" },
 ];
+
+// Espaço para o último card não ficar atrás do botão flutuante
+const FLOATING_SPACE = 96;
+
+// Quantos hábitos há no filtro escolhido, ex.: "3 hábitos ativos"
+function describeCount(count: number, filter: HabitStatus): string {
+  return filter === "active"
+    ? plural(count, "hábito ativo", "hábitos ativos")
+    : plural(count, "hábito encerrado", "hábitos encerrados");
+}
 
 export default function HabitsScreen() {
   const [filter, setFilter] = useState<HabitStatus>("active");
@@ -36,11 +47,12 @@ export default function HabitsScreen() {
   } = useSWR<HabitWithProgress[]>(habitKeys.list(filter), request);
 
   useRefreshOnFocus(refreshHabits);
+  const pull = usePullToRefresh(() => refreshHabits());
 
   const renderContent = () => {
     if (isLoading && !habits) return <Loading testID="habits-loading" fill />;
 
-    if (error) {
+    if (error && !habits) {
       return (
         <ErrorBanner
           message={getErrorMessage(error)}
@@ -49,50 +61,56 @@ export default function HabitsScreen() {
       );
     }
 
+    if (!habits?.length) {
+      return filter === "active" ? (
+        <EmptyState
+          icon="rabbit"
+          title="Você ainda não tem hábitos ativos. Crie o primeiro!"
+        />
+      ) : (
+        <EmptyState icon="archive" title="Nenhum hábito encerrado." />
+      );
+    }
+
     return (
-      <FlatList
-        data={habits}
-        keyExtractor={(habit) => habit.id}
-        renderItem={({ item }) => (
+      <View style={styles.list}>
+        {habits.map((habit) => (
           <HabitCard
-            habit={item}
-            onPress={() => router.push(`/habits/${item.id}`)}
+            key={habit.id}
+            habit={habit}
+            onPress={() => router.push(`/habits/${habit.id}`)}
           />
-        )}
-        contentContainerStyle={styles.list}
-        ListEmptyComponent={
-          <EmptyState
-            icon={filter === "active" ? "rabbit" : "archive"}
-            title={
-              filter === "active"
-                ? "Você ainda não tem hábitos ativos. Crie o primeiro!"
-                : "Nenhum hábito encerrado."
-            }
-          />
-        }
-        refreshControl={
-          <RefreshControl
-            refreshing={isLoading}
-            onRefresh={() => {
-              refreshHabits();
-            }}
-            colors={[theme.colors.primary]}
-            tintColor={theme.colors.primary}
-          />
-        }
-      />
+        ))}
+      </View>
     );
   };
 
   return (
-    <Screen>
-      <ScreenHeader title="Meus hábitos" />
-
-      <View style={styles.filters}>
-        <FilterChips options={filters} value={filter} onChange={setFilter} />
-      </View>
-
-      <View style={styles.content}>{renderContent()}</View>
+    <View style={styles.container}>
+      <HeroLayout
+        testID="habits-screen"
+        hero={
+          // Mesmo cabeçalho da Home e do Usuário: título e uma linha de apoio
+          <View style={styles.hero}>
+            <Text style={styles.title} accessibilityRole="header">
+              Meus hábitos
+            </Text>
+            {habits && (
+              <Text style={styles.subtitle}>
+                {describeCount(habits.length, filter)}
+              </Text>
+            )}
+          </View>
+        }
+        bottomSpace={FLOATING_SPACE}
+        refreshing={pull.refreshing}
+        onRefresh={pull.onRefresh}
+      >
+        <View style={styles.filters}>
+          <FilterChips options={filters} value={filter} onChange={setFilter} />
+        </View>
+        {renderContent()}
+      </HeroLayout>
 
       <FloatingAction>
         <Button
@@ -102,19 +120,37 @@ export default function HabitsScreen() {
           Novo hábito
         </Button>
       </FloatingAction>
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // Mesmo fundo do cabeçalho, para não piscar ao trocar de aba
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.hero,
+  },
+  hero: {
+    paddingHorizontal: theme.spacing.screen,
+    paddingTop: 20,
+    paddingBottom: 28,
+  },
+  title: {
+    fontFamily: theme.font.bold,
+    fontSize: 30,
+    color: theme.colors.onHero,
+  },
+  subtitle: {
+    marginTop: 4,
+    fontFamily: theme.font.regular,
+    fontSize: 14,
+    color: theme.colors.onHeroMuted,
+  },
   filters: {
     marginBottom: 16,
   },
-  content: {
-    flex: 1,
-  },
-  // Espaço para o último card não ficar atrás do botão flutuante
+  // Mesmo espaço entre cards da lista da Home
   list: {
-    paddingBottom: 96,
+    gap: 12,
   },
 });
