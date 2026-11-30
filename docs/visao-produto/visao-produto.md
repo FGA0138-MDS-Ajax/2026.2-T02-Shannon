@@ -1,6 +1,6 @@
 # 1. Visão Geral do Produto
 
-Esta seção apresenta a fundamentação do problema investigado pela **Equipe Shannon**, o posicionamento estratégico do aplicativo **HABBIT**, seus objetivos de negócio e a *stack* tecnológica consolidada na **Versão 4.0**.
+Esta seção apresenta a fundamentação do problema investigado pela **Equipe Shannon**, o posicionamento estratégico do aplicativo **HABBIT**, seus objetivos de negócio e a *stack* tecnológica consolidada na **Versão 4.1**.
 
 ---
 
@@ -62,10 +62,13 @@ Como consequência indireta desses fatores, o indivíduo afetado sofre queda de 
 O **HABBIT** é uma aplicação móvel de acompanhamento de hábitos e estímulo contínuo para que o usuário alcance seus objetivos. Com ela, o usuário:
 
 - Cria hábitos categorizados e define **metas periódicas flexíveis** — **diárias** (cumprir todos os dias), **semanais** (cumprir de 1 a 7 dias na semana, escolhendo o dia de fechamento do ciclo) ou **mensais** (cumprir de 1 a 28 dias no mês);
-- Registra cada execução por meio de **check-ins** ricos (com título, descrição e duração opcional), podendo vincular um único check-in a múltiplos hábitos relacionados;
+- Registra cada execução por meio de **check-ins** ricos (com título, descrição, duração e foto opcionais), podendo vincular um único check-in a múltiplos hábitos relacionados;
 - Acompanha sua regularidade por meio de **streaks por período** (*current streak* e *best streak*), **dias de constância** (*consistent days*) e **sequência geral de atividade** (*activity streak*);
 - Visualiza sua trajetória em **painéis estatísticos, gráficos de séries temporais e calendário mensal**;
-- Recebe **lembretes** e pratica hábitos em **grupos compartilhados** de forma gamificada e saudável, com ranking baseado na regularidade.
+- Pratica hábitos em **grupos compartilhados** de forma gamificada e saudável, com **feed de check-ins** (incluindo fotos) e **ranking** por check-ins ou por metas cumpridas.
+
+!!! note "Lembretes replanejados"
+    Os **lembretes** (`C6-RF-14`, objetivo **OE-04**) continuam no escopo do produto, mas foram replanejados para depois da Sprint 6 e ainda não estão implementados na versão 4.1.
 
 ### Análise Competitiva e Diferenciação
 
@@ -94,9 +97,9 @@ O questionário aplicado pela equipe revelou três dores predominantes nesse per
 | **Para** | Jovens adultos entre 18 e 30 anos, estudantes ou trabalhadores que usam o celular ao longo de todo o dia e estão familiarizados com aplicativos e redes sociais. |
 | **Necessidade** | Criar ou retomar hábitos e mantê-los ao longo do tempo, superando a falta de motivação, a falta de companhia e a dificuldade de perceber o próprio progresso. |
 | **O (nome do produto)** | **HABBIT** é um aplicativo móvel de acompanhamento de hábitos. |
-| **Que** | Permite registrar cada execução do hábito por check-in (vinculável a múltiplos hábitos), definir metas diárias, semanais ou mensais, manter a constância com streaks e alertas de risco, acompanhar a evolução em estatísticas e calendário mensal e se motivar em grupos com ranking. |
+| **Que** | Permite registrar cada execução do hábito por check-in (vinculável a múltiplos hábitos), definir metas diárias, semanais ou mensais, manter a constância com streaks e alertas de risco, acompanhar a evolução em estatísticas e calendário mensal e se motivar em grupos com feed e ranking. |
 | **Ao contrário** | Do *Gymrats* (restrito a academia), do *YPT* (focado apenas em estudo) e do *Habitica* (complexo e sem apoio direto de grupos com ranking). Sem um produto assim, o usuário depende de anotações soltas ou de aplicativos fragmentados e tende a abandonar o hábito. |
-| **Nosso produto** | Reúne em um só lugar registro rápido, metas periódicas flexíveis, indicadores claros de constância, estatísticas visuais, lembretes e prática em grupo com ranking, sem se restringir a um nicho de hábito. |
+| **Nosso produto** | Reúne em um só lugar registro rápido, metas periódicas flexíveis, indicadores claros de constância, estatísticas visuais e prática em grupo com feed e ranking (com lembretes previstos para as próximas versões), sem se restringir a um nicho de hábito. |
 
 ---
 
@@ -109,12 +112,12 @@ Ele se desdobra em cinco objetivos específicos:
 1. **OE-01 — Registro Ágil por Check-in:** Permitir o registro simples e rápido da execução de um ou mais hábitos por meio de check-ins (com título, descrição e duração opcional), base de todas as demais funcionalidades.
 2. **OE-02 — Estímulo à Regularidade por Metas e Streaks:** Estimular a constância por meio do motor de metas (diária, semanal e mensal), calculando em tempo real a sequência atual (*current streak*), o recorde histórico (*best streak*), os dias de constância (*consistent days*) e o status do período (`completed`, `in_progress`, `at_risk`, `failed`, `ended`).
 3. **OE-03 — Visibilidade da Evolução:** Tornar visível o progresso do usuário por meio de estatísticas consolidadas, séries temporais diárias, taxas de cumprimento e calendário mensal por hábito.
-4. **OE-04 — Redução do Esquecimento:** Reduzir falhas por esquecimento através de lembretes e notificações enquanto a meta do período estiver pendente.
-5. **OE-05 — Engajamento Social e Competitivo:** Promover apoio mútuo e motivação por meio de grupos com hábitos compartilhados e ranking de membros baseado na constância.
+4. **OE-04 — Redução do Esquecimento:** Reduzir falhas por esquecimento através de lembretes e notificações enquanto a meta do período estiver pendente. *(Replanejado para depois da Sprint 6.)*
+5. **OE-05 — Engajamento Social e Competitivo:** Promover apoio mútuo e motivação por meio de grupos com hábitos compartilhados, feed de check-ins com fotos e ranking de membros (por check-ins ou por metas cumpridas).
 
 ---
 
-## 1.4. Tecnologias Utilizadas (Versão 4.0)
+## 1.4. Tecnologias Utilizadas (Versão 4.1)
 
 O Quadro 2 consolida o conjunto de tecnologias, frameworks e ferramentas efetivamente adotados no repositório (`apps/api` e `apps/mobile`).
 
@@ -126,15 +129,16 @@ O Quadro 2 consolida o conjunto de tecnologias, frameworks e ferramentas efetiva
 | **Framework (Back-end)** | **FastAPI (`>=0.141.1`)** | Exposição da API RESTful, injeção de dependências (`SessionDep`, `get_current_user`) e documentação OpenAPI automática. |
 | **ORM, Validação e Migrações** | **SQLModel (`>=0.0.48`)**, **Pydantic v2**, **psycopg 3** e **Alembic (`>=1.20.1`)** | Mapeamento objeto-relacional sobre SQLAlchemy, validação estrita de contratos de entrada/saída e versionamento de schema do banco (`apps/api/migrations/`). |
 | **Segurança e Autenticação** | **bcrypt (`>=5.0.0`)** e **PyJWT (`>=2.15.1`)** | Hash seguro de senhas com salt (limite de 72 bytes) e emissão/validação de *access tokens* e *refresh tokens* com controle de sessão em banco. |
-| **Armazenamento de Mídia (Sprint 6)** | **Cloudflare R2** + **`boto3` (`>=1.36`)** | Armazenamento de fotos de check-in em *object storage* S3-compatível com URLs assinadas e interface `Storage` testável (`FakeStorage` / `S3Storage`). |
+| **Armazenamento de Mídia (Sprint 6)** | **Cloudflare R2** + **`boto3` (`>=1.36`)** e **Pillow (`>=13.0.0`)** | Armazenamento de fotos de check-in e de perfil em *object storage* S3-compatível com URLs assinadas e interface `Storage` testável (`FakeStorage` / `S3Storage`); validação e reprocessamento das imagens com Pillow antes do envio. |
+| **Rate Limit (Sprint 6)** | **slowapi (`>=0.1.10`)** + **Redis (`>=8.2.0`)** | Limite de requisições nas rotas sensíveis (login, cadastro, upload), com contadores compartilhados no Upstash Redis entre as instâncias *serverless* e *fallback* em memória (ADR-013). |
 | **Gerenciador de Pacotes (Back-end)** | **uv** | Resolução determinística de dependências Python e execução isolada da suíte de testes e linter. |
 | **Banco de Dados** | **PostgreSQL 17** | Persistência relacional ACID de usuários, sessões, hábitos, metas, check-ins, grupos e metadados de fotos. |
 | **Front-end Mobile & Web (PWA)** | **React Native (`0.88.1`)**, **React (`19.3`)**, **Expo (`~58.0`)** e **TypeScript (`~6.0`)** | Base de código única multiplataforma para Android, iOS e **Web PWA (entrega oficial publicada na Vercel)** (`apps/mobile`). |
 | **Roteamento (Front-end)** | **Expo Router (`~58.0.30`)** | Roteamento baseado em arquivos (*file-based routing*) separando rotas públicas `(auth)` e rotas autenticadas `(app)`. |
-| **Comunicação e Cache (Front-end)** | **Axios (`^1.20.0`)** e **SWR (`^2.5.1`)** | Cliente HTTP com *interceptors* de renovação automática de JWT e *hooks* reativos de busca, cache e revalidação de dados. |
+| **Comunicação e Cache (Front-end)** | **`fetch` nativo** e **SWR (`^2.5.1`)** | Cliente HTTP próprio com renovação automática do JWT por promessa compartilhada (`refreshPromise`) e envio de `FormData` para fotos; *hooks* reativos de busca, cache e revalidação de dados (ADR-006). |
 | **Armazenamento Seguro (Front-end)** | **Expo Secure Store** / **localStorage** | Persistência segura do par de tokens no dispositivo móvel e *fallback* transparente no navegador web. |
 | **Estilização e UI (Front-end)** | **StyleSheet Nativo**, **Sistema de Tema (`theme.ts`)**, **`@expo/ui`**, **`react-native-svg`** e **Lucide Icons** | Estilização padronizada com tokens de cores, tipografia (*Libre Baskerville* e *System*), gráficos estatísticos em SVG e componentes reutilizáveis. |
-| **Lint e Formatação** | **Ruff (`>=0.12.4`)** e **Biome** | Garantia automatizada da PEP 8 no Python e padronização de código TypeScript/React Native no monorepo. |
-| **Testes Automatizados** | **Pytest (`>=9.1.1`)** + **Testcontainers (`>=4.15.0`)** (Back-end); **Jest (`^30.0`)** + **React Native Testing Library** + **Storybook (`^10.6`)** (Front-end) | Testes unitários, testes de integração com PostgreSQL 17 real em contêiner, testes de componentes/fluxos de tela e catálogo visual isolado. |
-| **Infraestrutura e CI/CD** | **Vercel (Hobby)**, **Neon (Free)**, **Cloudflare R2**, **Docker Compose (local)**, **GitHub Actions** e **MkDocs Material** | Hospedagem *serverless* da API (`gru1`) e da PWA, banco PostgreSQL 17 (`aws-sa-east-1`), *object storage* de fotos, publicação manual via `scripts/deploy.sh`, CI na `developer` e deploy da documentação no GitHub Pages (`docs`). |
+| **Lint e Formatação** | **Ruff (`>=0.12.4`)**, **Biome (`2.5`)** e **ESLint (`eslint-config-expo`)** | Garantia automatizada da PEP 8 no Python, formatação e lint do TypeScript/React Native no monorepo (Biome) e regras específicas do Expo (`expo lint`). |
+| **Testes Automatizados** | **Pytest (`>=9.1.1`)** + **Testcontainers (`>=4.15.0`)** (Back-end); **Jest (`jest-expo`)** + **React Native Testing Library** + **Storybook (`^10.6`)** e **Playwright (`^1.65`)** (Front-end) | Testes unitários, testes de integração e fluxos de ponta a ponta da API com PostgreSQL 17 real em contêiner, testes de componentes/fluxos de tela, catálogo visual isolado e testes E2E da PWA no navegador. |
+| **Infraestrutura e CI/CD** | **Vercel (Hobby)**, **Neon (Free)**, **Cloudflare R2**, **Upstash Redis**, **Docker Compose (local)**, **GitHub Actions** e **MkDocs Material** | Hospedagem *serverless* da API (`gru1`) e da PWA, banco PostgreSQL 17 (`aws-sa-east-1`), *object storage* de fotos, contadores de *rate limit*, publicação manual via `scripts/deploy.sh`, CI em todo *push* e *Pull Request* (lint, testes da API, testes do mobile e E2E), *smoke test* manual da API publicada e deploy da documentação no GitHub Pages (`docs`). |
 | **Metodologia** | **Scrum** combinado com **Extreme Programming (XP)** | Sprints semanais, priorização MoSCoW, TDD, *Pair Programming*, refatoração contínua e revisão obrigatória por *Pull Request*. |

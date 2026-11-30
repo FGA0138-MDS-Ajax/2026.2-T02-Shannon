@@ -100,14 +100,6 @@ Para avaliar a taxa de cumprimento (`CompletionRate`: `completed_periods`, `tota
 
 ---
 
-## 5. Extensão do Motor para Hábitos de Grupo (`app/group/` — Sprint 5)
-
-O mesmo motor puro (`app/goals/streak.py`) é reutilizado pelo módulo de grupos sem duplicação de regras:
-
-- **Corte por integrante ("desde a entrada"):** para cada membro, os check-ins contam apenas a partir de $\max(\text{goal.starts\_on},\ \text{dia de joined\_at em São Paulo})$. Quem sai e volta ao grupo recebe um novo `joined_at`.
-- **Referência de congelamento:** $\text{reference} = \min(\text{hoje},\ \text{habit.finished\_at},\ \text{group.ends\_on})$. Assim, tanto o encerramento de um hábito quanto o término do grupo congelam automaticamente progresso, ranking e estatísticas em `as_of`.
-- **Ranking e estatísticas coletivas:** `check_ins` pontua por dias distintos com check-in em hábitos do grupo; `goals` soma os períodos cumpridos em todos os hábitos do grupo; `most_consistent` compara `consistent_days` (sempre em dias corridos, comparável entre períodos distintos); `best_record` registra o maior `best_streak` acompanhado da unidade (`day`, `week` ou `month`).
-
 ### 4.3. Estados do Calendário Mensal (`GET /user/statistics/habits/{id}/calendar`)
 
 Para cada dia $d$ do mês consultado (`YYYY-MM`), o motor atribui exatamente um `CalendarDayState`:
@@ -118,3 +110,13 @@ Para cada dia $d$ do mês consultado (`YYYY-MM`), o motor atribui exatamente um 
 | **`completed`** | O usuário fez check-in no dia $d$ **e** o período da meta que contém $d$ atingiu `done >= target_count`. |
 | **`partial`** | O usuário fez check-in no dia $d$, **mas** o período da meta que contém $d$ ainda não atingiu `target_count` (ocorre em metas semanais e mensais). |
 | **`none`** | O dia $d$ está dentro da vigência do hábito/meta, mas não possui check-in registrado. |
+
+---
+
+## 5. Extensão do Motor para Hábitos de Grupo (`app/group/` — Sprint 5)
+
+O mesmo motor puro (`app/goals/streak.py`) é reutilizado pelo módulo de grupos sem duplicação de regras:
+
+- **Corte por integrante ("desde a entrada"):** para cada membro, os check-ins contam apenas a partir de $\max(\text{goal.starts\_on},\ \text{dia de joined\_at em São Paulo})$. Quem sai e volta ao grupo recebe um novo `joined_at`.
+- **Referência de congelamento:** $\text{reference} = \min(\text{hoje},\ \text{habit.finished\_at},\ \text{group.ends\_on})$. Assim, tanto o encerramento de um hábito quanto o término do grupo congelam automaticamente progresso, ranking e estatísticas em `as_of`.
+- **Ranking e estatísticas coletivas:** `check_ins` pontua por dias distintos com check-in em hábitos do grupo; `goals` soma os períodos cumpridos em todos os hábitos do grupo; `most_consistent` compara `consistent_days` (sempre em dias corridos, comparável entre períodos distintos); `best_record` registra o maior `best_streak` acompanhado da unidade (`day`, `week` ou `month`).

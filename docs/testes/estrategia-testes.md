@@ -1,32 +1,35 @@
 # Estratégia e Roteiro de Testes de Software
 
-Esta seção detalha a estratégia de verificação e validação do **HABBIT**, os ambientes de teste automatizado e o mapeamento entre os casos de teste planejados e as suítes efetivamente implementadas em `apps/api/tests/` e `apps/mobile/src/__tests__/`.
+Esta seção detalha a estratégia de verificação e validação do **HABBIT**, os ambientes de teste automatizado e o mapeamento entre os casos de teste planejados e as suítes efetivamente implementadas em `apps/api/tests/`, `apps/mobile/src/__tests__/` e `apps/mobile/e2e/`.
 
 ---
 
 ## 1. Estratégia e Níveis de Teste
 
-A estratégia de testes automatizados do **HABBIT** estrutura-se em **três níveis complementares**:
+A estratégia de testes automatizados do **HABBIT** estrutura-se em **quatro níveis complementares**:
 
 ```mermaid
 flowchart TB
-    L3["Nível 3: Testes de Componentes e Telas Mobile (Jest + RNTL + Storybook)\nTelas, formulários, calendário, AuthContext, interceptors Axios e durações"]
+    L4["Nível 4: Testes de Sistema E2E (Playwright + Pytest e2e)
+PWA real contra a API e PostgreSQL 17, sem mocks: hábitos, metas, check-ins, grupos, perfil e Home"]
+    L3["Nível 3: Testes de Componentes e Telas Mobile (Jest + RNTL + Storybook)\nTelas, formulários, calendário, AuthContext, cliente HTTP com refresh e durações"]
     L2["Nível 2: Testes de Integração Back-end (Pytest + FastAPI TestClient + Testcontainers)\nRotas REST, autorização, transações PostgreSQL 17 real em contêiner e migrações Alembic"]
     L1["Nível 1: Testes Unitários Puros (Pytest / Jest)\nMotores matemáticos de streaks (day/week/month), estatísticas, calendário, bcrypt, JWT e validadores"]
 
-    L3 --- L2 --- L1
+    L4 --- L3 --- L2 --- L1
 ```
 
 | Nível | Escopo Verificado | Ferramental Adotado |
 | :--- | :--- | :--- |
 | **1. Unitário** | Funções matemáticas e utilitárias isoladas de banco e rede: cálculo de progresso e streaks (`day`, `week`, `month`), taxas de cumprimento, séries e calendário mensal, hashing de senhas com `bcrypt`, emissão/decodificação de JWT, validadores Pydantic e formatação de durações ISO 8601. | **Pytest** (`apps/api/tests/goals/unit/`, `apps/api/tests/statistics/unit/`, `apps/api/tests/auth/`) e **Jest** (`apps/mobile/src/__tests__/utils/`) |
 | **2. Integração** | Comunicação completa entre rotas FastAPI (`TestClient`), injeção de dependências (`SessionDep`, `get_current_user`), regras de negócio nos `services` e persistência real no **PostgreSQL 17** provisionado automaticamente em contêiner via **Testcontainers**, além da verificação de migrações **Alembic** (`test_migrations.py`). | **Pytest** + **FastAPI TestClient** + **Testcontainers (`postgres:17`)** |
-| **3. Componente / Interface** | Renderização, estados visuais, interações de toque, armazenamento de tokens (`expo-secure-store` / `localStorage`), fila de refresh no Axios e fluxos em etapas (como o check-in guiado por categorias) no React Native, além da documentação visual isolada no **Storybook**. | **Jest (`jest-expo`)** + **React Native Testing Library** + **Storybook React Native** |
+| **3. Componente / Interface** | Renderização, estados visuais, interações de toque, armazenamento de tokens (`expo-secure-store` / `localStorage`), renovação compartilhada do token no cliente `fetch` e fluxos em etapas (como o check-in guiado por categorias) no React Native, além da documentação visual isolada no **Storybook**. | **Jest (`jest-expo`)** + **React Native Testing Library** + **Storybook React Native** |
+| **4. Sistema (E2E)** | Fluxos completos pela interface da PWA (export web do Expo) conversando com a API real e um PostgreSQL 17, sem mocks: cada teste cria a própria conta e executa o fluxo como um usuário, em viewport de celular (`Pixel 7`, `pt-BR`, `America/Sao_Paulo`). Na API, fluxos de ponta a ponta encadeiam as rotas (marcador `e2e` do Pytest). | **Playwright (`@playwright/test`)** (`apps/mobile/e2e/`) e **Pytest** (`apps/api/tests/e2e/`) |
 
-!!! note "Decisão sobre Testes Automatizados E2E (End-to-End)"
-    O projeto **não adota testes automatizados de ponta a ponta (E2E)** por meio de frameworks como Maestro, Appium ou Cypress, visando manter a suíte de testes rápida, confiável e livre de instabilidades (*flakiness*) em emuladores móveis na pipeline de CI. 
-    
-    A garantia de qualidade integrada é assegurada em nível automatizado pela combinação de **testes de integração da API (com PostgreSQL 17 real em contêiner via Testcontainers)** e **testes de fluxos e telas no React Native com mocks de rede**. A validação dos fluxos completos de aceitação e critérios de usabilidade (como o registro de check-in em até dois toques `C3-RNF-04`) é conduzida por **homologação manual exploratória** pela equipe e pelo analista de qualidade (QA).
+!!! note "Testes E2E (revisão v4.1)"
+    Versões anteriores deste documento registravam que o projeto não adotaria testes E2E automatizados. Com a entrega oficial em **Expo Web (PWA)** (ADR-011), a equipe passou a usar o **Playwright** no navegador, o que evita a instabilidade (*flakiness*) de emuladores móveis que motivou a decisão original. O *workflow* `e2e.yaml` do GitHub Actions sobe a API e um PostgreSQL 17 e roda os testes a cada *push* ou *Pull Request* que altere `apps/mobile/` ou `apps/api/`.
+
+    A homologação manual exploratória continua valendo para critérios de usabilidade, como o registro de check-in em até dois toques (`C3-RNF-04`).
 
 ---
 
@@ -45,23 +48,38 @@ flowchart TB
 | `tests/auth/test_refresh.py` | Rotação atômica de `current_jti` (`POST /auth/refresh`) e revogação por reuso (`US-02`). | Integração |
 | `tests/auth/test_logout.py` | Encerramento idempotente de sessão (`POST /auth/logout`, `US-03`). | Integração |
 | `tests/auth/test_session.py` | Consulta do usuário autenticado (`GET /auth/session/me`) e bloqueio sem JWT (`401`). | Integração |
+| `tests/auth/test_repository.py` | Consultas de usuário por ID, *username* e e-mail. | Integração |
+| `tests/auth/test_user_update_schema.py` | Schema `UserUpdate` (corpo do `PATCH /auth/session/me`), sem banco. | Unitário |
+| `tests/auth/test_update_account_service.py`, `test_update_account_route.py` e `tests/session/test_account_update.py` | Edição da conta (nome, *username* e e-mail com senha atual) no serviço e na rota `PATCH /auth/session/me`. | Integração |
+| `tests/session/test_password_change.py` | Troca de senha encerrando as outras sessões do usuário. | Integração |
+| `tests/auth/test_delete_account.py` | Exclusão de conta (LGPD, `DELETE /auth/session/me`), aplicando a regra de saída em cada grupo. | Integração |
 | `tests/habits/test_habits.py` | Criação, listagem, consulta por ID, edição (`PATCH`), encerramento (`finish`) e exclusão (`DELETE`) de hábitos (`US-04` a `US-07`, `US-35`). | Integração |
+| `tests/habits/test_habit_update.py` | `PATCH /habits/{id}` no próprio hábito, em hábito de outra pessoa e com dados inválidos. | Integração |
+| `tests/habits/test_habit_visibility.py` e `test_habit_visibility_unit.py` | Regras de visibilidade de hábitos (pública, privada e de grupo). | Integração / Unitário |
+| `tests/habits/test_habit_list_with_groups.py` e `test_habits_openapi.py` | Lista pessoal com hábitos de grupo, rotas pessoais em hábito de grupo e descrição no Swagger (`GRP-10`). | Integração |
 | `tests/goals/unit/test_streak.py` | Motor de períodos (`day`, `week`, `month`), `ProgressStatus`, `current_streak`, `best_streak` e `consistent_days` (`US-11`, `US-12`, `US-14`). | Unitário |
 | `tests/goals/unit/test_streak_statistics.py` | Funções `completion_dates` e `period_results` para janelas estatísticas. | Unitário |
 | `tests/goals/test_goal_create.py` | Criação de hábitos com metas diária, semanal e mensal e regras `ck_goals_period_rules` (`US-08`). | Integração |
 | `tests/goals/test_goal_update.py` | Troca de meta (`PUT /goals/habits/{id}/goal`), idempotência e reinício de `starts_on` (`D-12`). | Integração |
 | `tests/goals/test_goal_progress.py` | Consulta de acompanhamento (`GET /goals/habits/{id}/progress`, `US-15`). | Integração |
 | `tests/goals/test_goal_list_and_check_in.py` | Retorno de `HabitWithProgress` em `GET /habits` e de `progress` em `POST /check-ins`. | Integração |
+| `tests/goals/test_goal_list_group_habits.py` e `test_goal_progress_group_habits.py` | Progresso e listagem de metas em hábitos de grupo. | Integração |
 | `tests/checkins/test_check_in_create.py` | Criação de check-in multi-hábito, duração ISO 8601, edição e exclusão (`US-09`, `US-10`, `US-34`, `US-36`). | Integração |
 | `tests/checkins/test_check_in_options.py` | Rotas `GET /check-ins/categories` e `GET /check-ins/habit-options`. | Integração |
 | `tests/checkins/test_check_in_list.py` | Listagem de check-ins agrupados por dias no fuso `America/Sao_Paulo` (`GET /check-ins`). | Integração |
 | `tests/checkins/test_check_in_privacy.py` | Controle de visibilidade e recusa de acesso a hábitos/check-ins privados de terceiros (`C1-RNF-03`). | Integração |
+| `tests/checkins/test_check_in_group_visibility.py` | Check-ins de hábito de grupo visíveis aos membros do grupo (`GRP-10`). | Integração |
 | `tests/statistics/unit/test_calculations.py` | Cálculos de `UserStatistics` (`calendar` vs. `rolling`), `activity_streak`, `at_risk`, séries e calendário mensal (`US-13`, `US-16`, `US-17`). | Unitário |
-| `tests/statistics/test_statistics_*.py` e `test_habit_statistics.py` | Integração das 3 rotas de estatísticas, número fixo de queries SQL, calendário, streaks e isolamento de hábitos de grupo (8 arquivos). | Integração |
-| `tests/group/unit/test_*.py` | Regras puras de grupos: estado (`active`/`ended`), sucessão de admin, convite, cursor opaco de feed, ranking (`check_ins`/`goals`), data de referência e stats (7 arquivos). | Unitário |
-| `tests/group/test_*.py` | Integração completa de grupos: CRUD, membros, convites, hábitos de grupo, feed, ranking, `GRP-12`, concorrência (`SELECT ... FOR UPDATE`), número de queries e adaptação de rotas existentes (18 arquivos). | Integração |
+| `tests/statistics/test_statistics_*.py` e `test_habit_statistics.py` | Integração das 3 rotas de estatísticas, número fixo de queries SQL, calendário, streaks, isolamento de hábitos de grupo e resumo do perfil (`test_profile.py`) (10 arquivos). | Integração |
+| `tests/group/unit/test_*.py` | Regras puras de grupos: estado (`active`/`ended`), sucessão de admin, convite, cursor opaco de feed, ranking (`check_ins`/`goals`), data de referência e stats (8 arquivos). | Unitário |
+| `tests/group/test_*.py` | Integração completa de grupos: CRUD, membros, convites, hábitos de grupo, feed, ranking, `GRP-12`, concorrência (`SELECT ... FOR UPDATE`), número de queries e adaptação de rotas existentes (19 arquivos). | Integração |
+| `tests/storage/unit/test_storage.py` | `FakeStorage` e `S3Storage` (Cloudflare R2), sem Docker e sem rede (`FOTO-2`). | Unitário |
+| `tests/photos/unit/test_*.py` | Processamento da imagem com Pillow, serviço de fotos, regra de visibilidade e busca de arquivos órfãos (4 arquivos). | Unitário |
+| `tests/photos/test_*.py` | Rotas `PUT`/`DELETE /check-ins/{id}/photo`, foto nas respostas e no feed, consultas do repositório, número de queries, fluxo completo da foto e limpeza de órfãos (6 arquivos). | Integração |
+| `tests/unit/test_rate_limit.py` e `tests/rate_limit/test_rate_limit_*.py` | *Rate limit* por rota e por conta no login, com `429` e `Retry-After`, em memória e com Redis real em contêiner (`SEC-2a`, ADR-013). | Unitário / Integração |
+| `tests/unit/test_deploy_config.py` | Configuração de implantação: origens de CORS e URL direta do banco para migrações. | Unitário |
 
-*(Total consolidado no Back-end até a Sprint 5: **452 funções de teste** em **64 arquivos**.)*
+*(Total no Back-end em 30/11/2026 (v4.1): **665 funções de teste** em **88 arquivos**, sem contar os 3 arquivos E2E da seção 2.3. Na Sprint 5 eram 452 funções em 64 arquivos.)*
 
 ---
 
@@ -70,18 +88,48 @@ flowchart TB
 | Caminho do Arquivo de Teste | Domínio / Funcionalidade Coberta | Tipo |
 | :--- | :--- | :---: |
 | `src/__tests__/contexts/auth-context.test.tsx` | Ciclo de vida de autenticação, hidratação de sessão, login, signup e logout no `AuthContext`. | Componente / Contexto |
-| `src/__tests__/services/api.test.ts` | Cliente Axios, injeção de `Bearer token` e fila de renovação automática em caso de `HTTP 401`. | Integração de Serviço |
+| `src/__tests__/services/api.test.ts` | Cliente HTTP com `fetch`, injeção de `Bearer token` e renovação única compartilhada (`refreshPromise`) em caso de `HTTP 401`. | Integração de Serviço |
 | `src/__tests__/services/token-storage.test.ts` | Persistência e limpeza segura de tokens (`expo-secure-store` e web). | Unitário |
 | `src/__tests__/services/habits-check-ins-api.test.ts` e `statistics-api.test.ts` | Chamadas aos serviços de hábitos, metas, check-ins e estatísticas. | Unitário / Serviço |
 | `src/__tests__/services/api-errors.test.ts` | Extração e formatação amigável de mensagens de erro da API. | Unitário |
+| `src/__tests__/services/account-api.test.ts` | Edição da conta, troca de senha e exclusão de conta, com tratamento de `400` e `409`. | Unitário / Serviço |
+| `src/__tests__/services/groups-api.test.ts` e `check-in-keys.test.ts` | Normalização do código de convite, chaves SWR de grupos e revalidação das telas afetadas por um check-in. | Unitário / Serviço |
+| `src/__tests__/services/check-in-photo-api.test.ts` | Envio da foto do check-in por `FormData` (arquivo do Expo no celular, `Blob` na web) e erro `413`. | Unitário / Serviço |
 | `src/__tests__/utils/duration.test.ts`, `check-in-progress.test.ts` e `habit-history.test.ts` | Formatação de durações ISO 8601, resumo pós-check-in e montagem de histórico por hábito. | Unitário |
+| `src/__tests__/utils/date.test.ts`, `check-in-title.test.ts` e `check-in-photo.test.ts` | Datas relativas e navegação por mês, numeração automática do título do check-in e escolha da foto (câmera, galeria ou navegador). | Unitário |
+| `src/__tests__/utils/group-feed.test.ts`, `group-period.test.ts` e `group-ranking.test.ts` | Montagem do feed, do progresso dos membros no período e do pódio do ranking do grupo. | Unitário |
+| `src/__tests__/utils/account-form.test.ts`, `password-form.test.ts` e `delete-account-form.test.ts` | Validação e montagem dos formulários de conta, troca de senha e exclusão de conta. | Unitário |
+| `src/__tests__/config/goal-labels.test.ts` e `page-titles.test.ts` | Descrição textual das metas e títulos das páginas na web. | Unitário |
 | `src/__tests__/hooks/useUserStatistics.test.tsx` | Hook SWR de estatísticas do usuário na Home. | Hook |
 | `src/__tests__/app/check-in.test.tsx` e `create-check-in.test.tsx` | Fluxo completo de check-in em etapas (seleção de categoria, seleção de hábitos, formulário e envio). | Componente / Fluxo |
 | `src/__tests__/app/habit-*.test.tsx` e `habits-list.test.tsx` | Telas de criação, detalhe, edição de meta e listagem de hábitos com progresso (`US-04`–`US-08`, `US-15`). | Componente / Tela |
 | `src/__tests__/app/user.test.tsx` | Tela de perfil do usuário com SWR, exibição de dados e logout (`US-27`). | Componente / Tela |
+| `src/__tests__/app/groups.test.tsx` | Lista de grupos ativos e encerrados, estado vazio e navegação para o grupo. | Componente / Tela |
+| `src/__tests__/app/check-in-detail.test.tsx` e `app.test.tsx` | Foto no detalhe do check-in e renderização da tela inicial. | Componente / Tela |
 | `src/__tests__/components/calendar.test.tsx`, `goal-progress.test.tsx`, `habit-card.test.tsx`, `statistics-panel.test.tsx`, `statistics.test.tsx`, `button.test.tsx` | Componentes visuais de calendário, progresso de meta, cartões de hábito e painel estatístico da Home. | Componente |
+| `src/__tests__/components/habit-calendar-section.test.tsx`, `habit-stats-section.test.tsx` e `quick-check-in.test.tsx` | Calendário e estatísticas do detalhe do hábito (janelas de 7, 30 e 90 dias) e check-in rápido. | Componente |
+| `src/__tests__/components/check-in-photo.test.tsx` e `check-in-thumbnails.test.tsx` | Foto e miniaturas do check-in nas listas e no feed do grupo, com renovação de URL expirada. | Componente |
+| `src/__tests__/components/group-highlights.test.tsx`, `ranking-podium.test.tsx` e `members-circle-geometry.test.ts` | Destaques do grupo, pódio do ranking com empates e geometria do círculo de membros. | Componente / Unitário |
+| `src/__tests__/components/edit-account-sheet.test.tsx`, `change-password-sheet.test.tsx` e `delete-account-sheet.test.tsx` | Modais de edição da conta, troca de senha e exclusão de conta. | Componente |
+| `src/__tests__/components/ui-hero.test.tsx` | Layout com cabeçalho escuro (`HeroLayout`, `HeroTopBar`) das telas redesenhadas. | Componente |
 
-*(Total consolidado no Front-end até a Sprint 5: **152 casos de teste** em **25 arquivos**.)*
+*(Total no Front-end em 30/11/2026 (v4.1): **378 casos de teste** (`it`/`test`, contando cada `it.each` uma vez) em **53 arquivos**. Na Sprint 5 eram 152 casos em 25 arquivos.)*
+
+---
+
+### 2.3. Suítes E2E
+
+| Caminho do Arquivo de Teste | Domínio / Funcionalidade Coberta | Tipo |
+| :--- | :--- | :---: |
+| `apps/mobile/e2e/habits.spec.ts` e `goals.spec.ts` | Criação de hábitos com metas diária e semanal, validação de campos obrigatórios, progresso das metas com check-ins e troca de meta com reinício da sequência. | Sistema (E2E) |
+| `apps/mobile/e2e/check-ins.spec.ts` | Check-in completo pela aba Check-in, check-in em hábitos de categorias diferentes, validações e check-in rápido pelo painel. | Sistema (E2E) |
+| `apps/mobile/e2e/dashboard.spec.ts` | Painel da Home: conta nova, progresso do dia, gráfico, anéis da semana e filtros de período. | Sistema (E2E) |
+| `apps/mobile/e2e/groups.spec.ts` | Criação de grupo, entrada por código de convite, gestão de integrantes pelo admin, check-in refletido no progresso e no ranking e saída do grupo. | Sistema (E2E) |
+| `apps/mobile/e2e/profile.spec.ts` | Aba Usuário: dados e resumo de progresso, edição de nome, *username* e e-mail, troca de senha e logout. | Sistema (E2E) |
+| `apps/api/tests/e2e/test_fluxo_principal.py` e `test_fluxo_grupo.py` | Fluxo principal (cadastro, hábito, check-in e envio de foto) e fluxo de dois usuários competindo no mesmo grupo, encadeando as rotas da API. | Sistema (E2E) |
+| `apps/api/tests/e2e/test_fluxo_seguranca.py` | Fluxos de segurança: o que a API não pode deixar passar entre contas diferentes. | Sistema (E2E) |
+
+*(Total E2E em 30/11/2026: **28 testes Playwright** em 6 arquivos e **7 funções de teste** da API em 3 arquivos.)*
 
 ---
 
