@@ -61,14 +61,15 @@ dialog.rn-alert__dialog::backdrop {
   border-color: #d8d2cd;
 }
 
+/* Confirmação de exclusão em laranja, como o botão principal */
 .rn-alert__dialog .rn-alert__button--destructive {
-  background: #ffffff;
-  border-color: #fca5a5;
-  color: var(--rn-alert-danger);
+  background: var(--rn-alert-accent);
+  border-color: var(--rn-alert-accent-hover);
+  color: #ffffff;
 }
 
 .rn-alert__dialog .rn-alert__button--destructive:hover {
-  background: var(--rn-alert-danger-light);
+  background: var(--rn-alert-accent-hover);
 }
 
 input:focus,

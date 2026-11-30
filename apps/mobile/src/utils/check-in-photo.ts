@@ -74,17 +74,14 @@ async function fileSize(uri: string): Promise<number> {
 }
 
 async function toJpeg(photo: PickedPhoto, longSide: number, compress: number) {
-  const context = ImageManipulator.manipulate(photo.uri);
-  // Só reduz: foto menor que o limite fica do tamanho que está. Sem as
-  // medidas (o picker pode mandar 0), reduz pela largura para garantir
-  const unknownSize = !photo.width || !photo.height;
-  if (unknownSize || Math.max(photo.width, photo.height) > longSide) {
-    context.resize(
-      photo.width >= photo.height
-        ? { width: longSide, height: null }
-        : { width: null, height: longSide },
-    );
-  }
+  // Reduz já ao carregar: a foto cheia da câmera (12–50 MP) nunca entra na
+  // memória. Na web isso evita um canvas acima do limite do navegador do
+  // celular, que fica vazio e faz o `saveAsync` falhar. Foto menor que o
+  // limite fica do tamanho que está, e as medidas do picker não importam
+  const context = ImageManipulator.manipulate(photo.uri, {
+    maxWidth: longSide,
+    maxHeight: longSide,
+  });
   const image = await context.renderAsync();
   const { uri } = await image.saveAsync({ format: SaveFormat.JPEG, compress });
   return { uri, size: await fileSize(uri) };

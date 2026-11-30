@@ -16,15 +16,15 @@ jest.mock("expo-image-picker", () => ({
   launchImageLibraryAsync: jest.fn(),
 }));
 
-const mockResize = jest.fn();
+const mockManipulate = jest.fn();
 const mockSave = jest.fn();
 jest.mock("expo-image-manipulator", () => ({
   SaveFormat: { JPEG: "jpeg" },
   ImageManipulator: {
-    manipulate: () => ({
-      resize: mockResize,
-      renderAsync: async () => ({ saveAsync: mockSave }),
-    }),
+    manipulate: (...args: unknown[]) => {
+      mockManipulate(...args);
+      return { renderAsync: async () => ({ saveAsync: mockSave }) };
+    },
   },
 }));
 
@@ -106,31 +106,32 @@ describe("pickPhoto", () => {
 });
 
 describe("preparePhoto", () => {
-  it("limits the long side of a landscape photo to 1600 px", async () => {
+  it("reduces the photo to 1600 px while loading it", async () => {
     const prepared = await preparePhoto({
       uri: "file:///a.heic",
       width: 4000,
       height: 3000,
     });
 
-    expect(mockResize).toHaveBeenCalledWith({ width: 1600, height: null });
+    // Reduz no carregamento, e não depois: a foto cheia da câmera estoura o
+    // limite de canvas do navegador do celular
+    expect(mockManipulate).toHaveBeenCalledWith("file:///a.heic", {
+      maxWidth: 1600,
+      maxHeight: 1600,
+    });
     expect(mockSave).toHaveBeenCalledWith({ format: "jpeg", compress: 0.8 });
     expect(prepared).toEqual({ uri: "file:///jpeg-0.8.jpg", size: 1000 });
   });
 
-  it("limits the height of a portrait photo and never enlarges small ones", async () => {
-    await preparePhoto({ uri: "file:///a.jpg", width: 3000, height: 4000 });
-    expect(mockResize).toHaveBeenCalledWith({ width: null, height: 1600 });
+  it("reduces to 1280 px on the last try", async () => {
+    mockSavedSizes = [...Array(3).fill(PHOTO_MAX_BYTES + 1), 1000];
 
-    mockResize.mockClear();
-    await preparePhoto({ uri: "file:///b.jpg", width: 800, height: 600 });
-    expect(mockResize).not.toHaveBeenCalled();
-  });
-
-  it("still reduces a photo when the picker sends no size", async () => {
     await preparePhoto({ uri: "file:///a.jpg", width: 0, height: 0 });
 
-    expect(mockResize).toHaveBeenCalledWith({ width: 1600, height: null });
+    expect(mockManipulate).toHaveBeenLastCalledWith("file:///a.jpg", {
+      maxWidth: 1280,
+      maxHeight: 1280,
+    });
   });
 
   it("compresses more until the file fits in 4 MB", async () => {

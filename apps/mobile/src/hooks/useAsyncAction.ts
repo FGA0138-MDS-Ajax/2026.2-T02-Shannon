@@ -23,6 +23,8 @@ export function confirmAction({
     {
       text: confirmLabel,
       style: destructive ? "destructive" : "default",
+      // Na web o destaque laranja vai para a confirmação, e não para o Cancelar
+      isPreferred: true,
       onPress: onConfirm,
     },
   ]);

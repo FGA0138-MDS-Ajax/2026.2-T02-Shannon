@@ -98,6 +98,7 @@ export function useCheckInPhoto(checkInId: string) {
       {
         text: "Remover",
         style: "destructive",
+        isPreferred: true,
         onPress: () =>
           startTransition(async () => {
             try {
