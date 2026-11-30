@@ -120,6 +120,60 @@ npx tsc --noEmit
 
 ---
 
+## 🔒 Segurança na Web (CSP)
+
+A versão web (PWA) é servida pela Vercel com uma **Content Security Policy** e outros cabeçalhos de segurança, configurados em [`vercel.json`](vercel.json) (entrada `"/(.*)"` de `headers`). A CSP limita de onde a página pode carregar scripts, imagens e para onde pode enviar dados. Assim, mesmo que um script malicioso seja injetado, ele não consegue rodar nem enviar o token de sessão para outro domínio.
+
+Política atual:
+
+```
+default-src 'self';
+script-src 'self' 'sha256-67fhrP0+BkBqmgGGXTtgiVO/9EQs3QruYNU/7fnRkI8=';
+style-src 'self' 'unsafe-inline';
+connect-src 'self' https://habbit-api.vercel.app blob: data:;
+img-src 'self' data: blob: https://ccabc8a98e446a78808973dd5069f8a0.r2.cloudflarestorage.com;
+font-src 'self' data:;
+object-src 'none';
+base-uri 'self';
+form-action 'self';
+frame-ancestors 'none'
+```
+
+Também são enviados `X-Content-Type-Options: nosniff` e `Referrer-Policy: strict-origin-when-cross-origin`.
+
+> [!NOTE]
+> Enquanto o cabeçalho for `Content-Security-Policy-Report-Only`, a política só **avisa** no console do navegador, sem bloquear nada. Depois de validada em produção, a chave passa a ser `Content-Security-Policy`, que bloqueia.
+
+### Por que cada exceção existe
+
+| Item | Motivo |
+|---|---|
+| hash no `script-src` | script de hidratação do Expo Router (`globalThis.__EXPO_ROUTER_HYDRATE__=true;`), igual em todas as páginas |
+| `'unsafe-inline'` no `style-src` | o `react-native-web` injeta `<style>` que muda por página; usar hash é inviável |
+| `blob:` no `connect-src` | o upload da foto lê o arquivo local com `fetch(blob:)` |
+| `data:` no `connect-src` | precaução: o `expo-image-manipulator` pode gerar uma URL `data:` se o navegador não criar o `blob`. É local e não envia nada para fora |
+| `data:` e `blob:` no `img-src` | prévia da foto e o manipulator abrindo a imagem local |
+| host do R2 no `img-src` | fotos dos check-ins, servidas por URL assinada do Cloudflare R2. Só o host da conta do Habbit, sem liberar outras contas |
+| `form-action 'self'` | essa diretiva não herda do `default-src` |
+
+### Quando atualizar a política
+
+- **A URL da API mudou** (`EXPO_PUBLIC_API_URL`): atualizar o `connect-src`.
+- **O bucket ou a conta do R2 mudou:** atualizar o host no `img-src`. Usar **só o host**; as chaves do R2 nunca entram no `vercel.json`.
+- **O CI acusou hash novo** (por exemplo, depois de atualizar o Expo): conferir o conteúdo do script que o erro mostra e, se for o script de hidratação do Expo Router, trocar o hash no `script-src`.
+
+### Verificador de hash
+
+O CI (`Mobile Tests`) gera o export web e roda [`scripts/check-csp.mjs`](scripts/check-csp.mjs), que confere se todo `<script>` inline das páginas tem o hash liberado na CSP. Para rodar localmente:
+
+```bash
+# Na pasta apps/mobile:
+npx expo export -p web
+node scripts/check-csp.mjs
+```
+
+---
+
 ## 📂 Estrutura de Diretórios
 
 ```

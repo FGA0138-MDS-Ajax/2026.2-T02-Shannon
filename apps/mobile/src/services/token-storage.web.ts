@@ -1,8 +1,11 @@
 import type { StoredTokens } from "./token-storage";
 
-// Na web não existe o cofre do celular (SecureStore). O localStorage não é
-// seguro, então este arquivo serve só pra testar no navegador durante o
-// desenvolvimento. O Metro escolhe o .web.ts sozinho quando roda na web.
+// Na web não existe o cofre do celular (SecureStore), então os tokens ficam
+// no localStorage, por decisão do time. Qualquer script da página consegue
+// ler o localStorage; o risco é mitigado pela CSP do vercel.json, que, no
+// modo bloqueante, impede script injetado de rodar e de enviar o token para
+// outro domínio (connect-src).
+// O Metro escolhe o .web.ts sozinho quando roda na web.
 
 const TOKENS_KEY = "habbit.auth.tokens";
 
