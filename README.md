@@ -17,16 +17,21 @@ habbit/
 └── REQUIREMENTS.md   # Arquivo com as dependências necessárias e suas versões recomendadas
 ```
 
+## Executando o projeto localmente
+Para executar a API e o aplicativo mobile, siga os procedimentos descritos nos respectivos diretórios:
+- [Executar da API](apps/api/README.md#-instalação-das-dependências)
+- [Executar do aplicativo mobile](apps/mobile/README.md#-instalação-das-dependências)
+
 ## Implantação em Produção (Deploy)
 
 A arquitetura de produção do Habbit opera integralmente em serviços gerenciados (custo zero, sem NGINX e sem administração manual de VPS):
 
-| Camada | Serviço / Configuração |
-|---|---|
-| **API (`apps/api`)** | Vercel (Hobby), Python 3.13 + `uv`, região `gru1` (São Paulo) |
-| **Banco de dados** | Neon (Free), PostgreSQL 17, região `aws-sa-east-1` (São Paulo) |
-| **Armazenamento de fotos** | Cloudflare R2, bucket privado `habbit-photos-prod` (URLs assinadas) |
-| **Front-end (`apps/mobile`)** | Expo Web (PWA instalável) na Vercel (Hobby) — entrega oficial |
+| Camada                        | Serviço / Configuração                                              |
+| ----------------------------- | ------------------------------------------------------------------- |
+| **API (`apps/api`)**          | Vercel (Hobby), Python 3.13 + `uv`, região `gru1` (São Paulo)       |
+| **Banco de dados**            | Neon (Free), PostgreSQL 17, região `aws-sa-east-1` (São Paulo)      |
+| **Armazenamento de fotos**    | Cloudflare R2, bucket privado `habbit-photos-prod` (URLs assinadas) |
+| **Front-end (`apps/mobile`)** | Expo Web (PWA instalável) na Vercel (Hobby) — entrega oficial       |
 
 ### Fluxo de release e publicação
 - A produção sai exclusivamente da branch **`main`**.
