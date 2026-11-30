@@ -37,10 +37,14 @@ export function localPhotoErrorMessage(err: unknown): string {
 export async function pickPhoto(
   source: PhotoSource,
 ): Promise<PickedPhoto | null> {
+  // No navegador não há permissão a pedir, e esperar por ela pode fazer o
+  // navegador bloquear o seletor de arquivos, que precisa abrir logo após o toque
   const permission =
-    source === "camera"
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    Platform.OS === "web"
+      ? { granted: true }
+      : source === "camera"
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
     throw new PhotoError(
       source === "camera"
