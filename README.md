@@ -35,7 +35,7 @@ A arquitetura de produção do Habbit opera integralmente em serviços gerenciad
 - Consulte [`scripts/README.md`](scripts/README.md) para pré-requisitos, execução e procedimento de rollback.
 
 ### Limitações conhecidas
-- **Sessão na web (`localStorage`):** na web não há `expo-secure-store`; o projeto utiliza `localStorage` (`token-storage.web.ts`) **provisoriamente** para a apresentação (falha de segurança conhecida, não sendo a solução definitiva).
+- **Sessão na web (`localStorage`):** na web não há `expo-secure-store`; o projeto utiliza `localStorage` (`token-storage.web.ts`) por decisão do time. O risco de roubo do token é mitigado pela CSP da PWA, que, no modo bloqueante, impede scripts injetados de rodar e o envio do token para outros domínios (ver [`apps/mobile/README.md`](apps/mobile/README.md#-segurança-na-web-csp)).
 - **Publicação manual:** o deploy depende da execução local do `scripts/deploy.sh` pelo mantenedor autenticado na Vercel CLI.
 - **Limpeza de fotos órfãs:** `app.photos.sweep` não é agendada automaticamente (execução manual; ver [`apps/api/README.md`](apps/api/README.md)).
 - **Cotas dos planos gratuitos:** sujeito aos limites de computação do Neon Free (100 CU-h/mês, 1 GB) e da Vercel Hobby (4 CPU-h ativas/mês, teto de 4,5 MB por requisição — fotos limitadas a 4 MB na API).
