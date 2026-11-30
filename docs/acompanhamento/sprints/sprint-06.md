@@ -1,137 +1,91 @@
-# Sprint 6 — Fotos no Check-in (Cloudflare R2), Perfil e Entrega *(Em Andamento)*
+# Sprint 6 — Fotos no Check-in (Cloudflare R2), Perfil, Grupos Mobile, Segurança, E2E e Entrega Final
 
 ## 1. Identificação
 
 | Informação | Descrição |
 | :--- | :--- |
-| **Período** | `18/11/2026` – em andamento (snapshot em `29/11/2026`) |
-| **Objetivo** | Consolidar fotos nos check-ins com Cloudflare R2 (`US-28`, `US-29`), edição de perfil e senha (`US-26`, `US-27`), resumo do perfil (`US-27`), testes de grupos e estatísticas, segurança da API e implantação em produção. |
-| **Situação da Sprint** | Em andamento 🔄 |
-| **Entregas já consolidadas** | Backend de fotos e perfil, front-end de fotos e perfil, testes E2E da API, testes mobile de grupos, perfil e estatísticas, hardening da configuração e implantação PWA/API. |
-| **Pendências visíveis** | PR de testes dos fluxos de grupos ainda aberto; novas tarefas de segurança, redesign de telas e smoke test contra deploy continuam acompanhadas. |
+| **Período** | `18/11/2026` – `30/11/2026` *(encerramento consolidado do projeto)* |
+| **Objetivo** | Concluir fotos nos check-ins com Cloudflare R2 (`US-28`, `US-29`), edição de perfil, troca de senha e exclusão de conta LGPD (`US-26`, `US-27`), telas de grupos e estatísticas de hábito no aplicativo, hardening de segurança, testes E2E/sistema e publicação em produção (Vercel + Neon + R2). |
+| **Situação da Sprint** | Concluída ✅ *(Release final integrado à `main` em [PR #262](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/262))* |
+| **Escopo Replanejado** | **Lembretes (`US-25`)** mantidos fora do escopo do semestre após o acionamento do Gatilho 1 na virada da Sprint 5, priorizando a entrega completa de produção, segurança e qualidade. |
+| **Itens Residuais Pós-Entrega** | [Issue #225](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/issues/225) (`[SEC-4]` baixa gravidade), revisão final do [PR #227](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/227) e refatoração estrutural residual de `app/group/` (`DT-04`). |
 
 ---
 
-## 2. Entregas realizadas
+## 2. Entregas Realizadas
 
-### 2.1 Back-end — Fotos e Perfil
+### 2.1. Back-end — Fotos (R2), Perfil e Exclusão de Conta (`FOTO-1`–`7`, `PERF-1`–`3`, `QA-1`)
 
-- Configuração do Cloudflare R2 com armazenamento compatível com S3 e camada abstrata de armazenamento.
-- Processamento seguro de imagens com versões cheia e miniatura.
-- Modelo, migração e consultas de fotos de check-in.
-- Envio, substituição e remoção das fotos do check-in de hoje.
-- Inclusão de fotos nas respostas de check-in, histórico de hábito e contexto de grupos.
-- Limpeza de objetos ao excluir dados e varredor para detectar objetos órfãos.
-- Limite de 4 MB para fotos enviado pelo backend.
-- Edição de conta por `PATCH /session/me`.
-- Troca de senha por `PUT /session/me/password`.
-- Resumo consolidado do perfil por `GET /user/profile`.
-- Testes de integração e segurança do backend sobre fotos, perfil e consultas.
+- **Armazenamento e processamento de imagens (`#149`–`#155`):** bucket **Cloudflare R2** via API S3 (`boto3`), abstração `Storage` (`FakeStorage` / `S3Storage`), processamento seguro com **Pillow** (versão cheia + miniatura, limite de `4 MB`), modelo `CheckInPhoto` + migração Alembic, endpoints `PUT`/`DELETE /check-ins/{id}/photo`, inclusão das fotos nas respostas de check-in/histórico/feed e limpeza de objetos órfãos.
+- **Perfil, senha e conta (`#156`–`#158`, [PR #191](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/191)):** `PATCH /auth/session/me`, `PUT /auth/session/me/password` (encerrando outras sessões) e `GET /user/profile`.
+- **Exclusão de conta LGPD ([PR #254](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/254)):** `DELETE /auth/session/me` aplicando a regra de saída/sucessão em cada grupo antes da remoção.
+- **Correção de bug da Sprint 5 (`L1`):** [PR #245](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/245) corrigiu o status de progresso em hábitos ativos de grupo que vinha incorretamente como `"ended"`.
+- **Qualidade de Back-end (`#159` / [PR #185](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/185)):** testes de integração, segurança das fotos, limite fixo de queries e guia de passagem para o Front-end.
 
-### 2.2 Front-end — Fotos, Perfil e Estatísticas
+### 2.2. Front-end — Pendências da Home, Grupos, Fotos, Perfil e Estatísticas
 
-- Tela e fluxo de fotos dos check-ins.
-- Tela de perfil e edição da conta.
-- Troca de senha no app.
-- Correção do loop ao sair da conta.
-- Estatísticas e gráfico do detalhe do hábito.
-- Calendário mensal do detalhe do hábito.
-- Suporte ao date picker na versão web.
-- Estilos das páginas de boas-vindas e autenticação.
-- Correção do date picker para web e compatibilidade dos componentes com o PWA.
-- Correção do status de progresso de hábitos ativos em grupos.
+- **Quitação das pendências da Sprint 5:** histórico de 28 dias e check-in rápido nos cards da Home (`#141`) e suíte de testes de estatísticas na Home (`#134` — quitação de `DT-05`).
+- **Grupos Mobile (`#174`–`#182`, [PR #190](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/190), [PR #197](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/197)):** camada de dados, criação/entrada por código, abas de sobre/membros/hábitos, feed com roda de participantes, pódio de ranking e hábitos de grupo integrados à Home e ao check-in.
+- **Fotos e Perfil (`#210`–`#212`, [PR #219](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/219), [PR #244](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/244), [PR #259](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/259)):** envio/visualização de fotos nos check-ins (com correção para web/Expo Go em [PR #258](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/258)), edição de conta, troca de senha e exclusão de conta (`#257`).
+- **Estatísticas e Calendário do Hábito (`#235`–`#237`, [PR #238](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/238), [PR #239](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/239)):** números, gráfico de barras e calendário mensal no detalhe do hábito.
+- **Polimento visual e correções Web/PWA:** redesenho das telas de hábitos (`#252` / [PR #260](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/260)), estilos de boas-vindas/autenticação ([PR #249](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/249)), correção de loop no logout ([PR #243](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/243)) e suporte ao `date picker` na web ([PR #247](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/247)).
 
-### 2.3 Grupos e Qualidade
+### 2.3. Qualidade, E2E e Testes de Sistema
 
-- Fluxos de criação, entrada, gestão, hábitos, feed e ranking de grupos implementados no mobile.
-- Testes automatizados de perfil e fotos concluídos em [PR #246](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/246).
-- Testes de estatísticas de hábitos concluídos em [PR #248](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/248).
-- Cobertura ampla dos fluxos de grupos preparada em [PR #227](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/227), ainda em revisão.
-- Testes E2E da API publicados em [PR #242](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/242), com fluxos principais, grupos e segurança.
-- Foram adicionados 29 testes de sistema cobrindo mobile e API em [PR #253](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/253).
+- **Testes automatizados Mobile:** perfil e fotos ([PR #246](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/246) / `#212`), estatísticas do hábito ([PR #248](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/248) / `#237`) e cobertura ampla de grupos preparada no [PR #227](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/227) (em revisão final; `#182` encerrada).
+- **Testes E2E da API (`#229`–`#231`, [PR #232](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/232), [PR #233](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/233), [PR #242](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/242)):** fluxos principais, grupos, segurança (IDOR, matriz `401`, ciclo de sessão), job dedicado no CI e smoke test contra o deploy.
+- **Testes de Sistema Mobile + API ([PR #253](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/253)):** suíte **Playwright** executando a PWA real contra a API e PostgreSQL 17 (6 arquivos em `apps/mobile/e2e/`).
 
-### 2.4 Segurança, CI e Implantação
+### 2.4. Segurança e Implantação em Produção (`DEPLOY-1`–`6`, `SEC-1`–`3`)
 
-- Configuração da API endurecida em produção: JWT, CORS e documentação desabilitada por padrão.
-- Rate limit implementado nas rotas sensíveis.
-- Redis compartilhado preparado para o ambiente de produção.
-- Publicação da API e do PWA configurada para Vercel, Neon e Cloudflare R2.
-- Script manual de implantação consolidado em `scripts/deploy.sh`.
-- Arquitetura e implantação atualizadas na documentação.
-- Rewrites dinâmicos do PWA corrigidos para evitar `404` em atualizações diretas e acesso por F5.
-- Release `developer → main` consolidado em [PR #251](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/251).
+- **Produção (`#199`–`#204`, [PR #205](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/205)–[PR #209](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/209), [PR #251](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/251), [PR #262](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/262)):** API FastAPI e PWA Expo Web publicados na **Vercel**, banco **PostgreSQL 17** no **Neon**, armazenamento no **Cloudflare R2**, script `scripts/deploy.sh` e correções de rewrites dinâmicos da PWA ([PR #220](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/220), [PR #250](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/250)).
+- **Segurança (`#221`–`#224`):** hardening de CORS, `/docs` e `JWT_SECRET_KEY` ([PR #228](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/228)), *rate limit* com contador compartilhado em Redis ([PR #241](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/241)) e CSP/cabeçalhos de segurança no PWA ([PR #255](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/255)).
 
 ---
 
-## 3. Situação das entregas da Sprint
+## 3. Quadro Consolidado de Entregas da Sprint 6
 
-| Frente | Entrega | Situação | Evidência principal |
-| :--- | :--- | :--- | :--- |
-| Back-end | Configuração e smoke test do R2 | Concluída | Issues e PRs `FOTO-1` a `FOTO-7` |
-| Back-end | Fotos do check-in | Concluída | PRs #167, #168, #169 e #191 |
-| Back-end | Perfil e conta | Concluída | PRs #170, #171 e #191 |
-| Front-end | Fotos dos check-ins | Concluída | PR #219 |
-| Front-end | Perfil e conta | Concluída | PR #244 |
-| Front-end | Estatísticas e calendário do hábito | Concluída | PRs #238 e #239 |
-| QA | Testes de perfil e fotos | Concluída | Issue #212; PR #246 |
-| QA | Testes de estatísticas do hábito | Concluída | Issue #237; PR #248 |
-| QA | Testes E2E da API | Concluída na implementação atual | Issues #229 e #230; PRs #242 e #233 |
-| QA | Testes mobile de grupos | Em revisão | PR #227 |
-| Segurança | Hardening da configuração | Concluído | PR #228 |
-| Segurança | Rate limit na API | Concluído | PR #241 |
-| Implantação | API, PWA, Neon e R2 | Concluída | PRs #205 a #251 |
-| CI/CD | Smoke test contra deploy | Pendente de validação final | Issue #231 |
+| Frente | Entrega (Issues Atômicas) | Situação | Evidência Principal |
+| :--- | :--- | :---: | :--- |
+| **Back-end** | Fotos em Cloudflare R2 (`#149`–`#155` — `FOTO-1` a `FOTO-7`) | Concluída ✅ | [PR #164](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/164), [PR #166](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/166), [PR #191](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/191) |
+| **Back-end** | Perfil, troca de senha, QA e exclusão LGPD (`#156`–`#159`) | Concluída ✅ | [PR #185](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/185), [PR #191](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/191), [PR #254](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/254) |
+| **Front-end** | Pendências S5 da Home (`#134`, `#141` — sem dupla contagem em M1) | Concluída ✅ | Fechadas em `24/11` (quita `DT-05`) |
+| **Front-end** | Grupos Mobile (`#174`–`#182`) | Concluída ✅ | [PR #190](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/190), [PR #197](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/197) *(PR `#227` em revisão final)* |
+| **Front-end** | Fotos e Perfil Mobile + Testes (`#210`–`#212`) | Concluída ✅ | [PR #219](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/219), [PR #244](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/244), [PR #246](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/246) |
+| **Front-end** | Estatísticas e Calendário do Hábito + Testes (`#235`–`#237`) | Concluída ✅ | [PR #238](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/238), [PR #239](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/239), [PR #248](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/248) |
+| **Front-end** | Redesign de hábitos e exclusão de conta (`#252`, `#257`) | Concluída ✅ | [PR #259](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/259), [PR #260](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/260) |
+| **Implantação** | Produção Vercel + Neon + R2 + `scripts/deploy.sh` (`#199`–`#204`) | Concluída ✅ | [PR #205](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/205)–[PR #209](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/209), [PR #251](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/251), [PR #262](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/262) |
+| **Segurança** | Hardening API, Rate Limit Redis e CSP PWA (`#221`–`#224`) | Concluída ✅ | [PR #228](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/228), [PR #241](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/241), [PR #255](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/255) |
+| **Segurança** | Correções de baixa gravidade (`#225` — `SEC-4`) | Residual ⚠️ | Única issue aberta ao encerramento do projeto |
+| **QA / E2E** | E2E API + CI + Smoke Test (`#229`–`#231`) e E2E Playwright | Concluída ✅ | [PR #242](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/242), [PR #253](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/253) |
 
 ---
 
-## 4. Principais entregas recentes
-
-- [PR #253](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/253): adicionou 29 testes de sistema cobrindo mobile e API.
-- [PR #251](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/251): publicou correções do PWA, melhorias do app e segurança da API.
-- [PR #250](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/250): corrigiu `404` nas rotas dinâmicas do PWA na Vercel.
-- [PR #248](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/248): completou os testes de estatísticas do hábito.
-- [PR #246](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/246): completou os testes de perfil e fotos.
-- [PR #245](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/245): corrigiu o status do progresso em hábitos ativos de grupos.
-- [PR #244](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/244): implementou perfil e conta no mobile.
-- [PR #242](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/242): consolidou testes E2E da API, CI próprio e smoke test.
-- [PR #239](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/239): implementou calendário do hábito.
-- [PR #238](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/238): implementou números e gráfico do hábito.
-- [PR #227](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/227): cobre os fluxos de grupos no mobile; permanece aberto para revisão/finalização.
-
----
-
-## 5. Decisões técnicas consolidadas
+## 4. Decisões Técnicas Consolidadas
 
 | Decisão | Justificativa |
 | :--- | :--- |
-| Cloudflare R2 via API S3 + abstração `Storage` | Permite troca entre armazenamento real e falso em testes e reduz custos de transferência. |
-| Geração de imagem completa e miniatura | Melhora o consumo de dados no feed e no histórico sem alterar o arquivo original. |
-| Limite de 4 MB para fotos | Protege armazenamento, processamento e largura de banda. |
-| PWA Expo Web como entrega oficial | Permite publicar o aplicativo web responsivo na Vercel sem NGINX. |
-| Neon PostgreSQL como banco de produção | Disponibiliza persistência gerenciada na região configurada pela equipe. |
-| Publicação manual por CLI/script | Mantém variáveis sensíveis fora do GitHub e permite executar migrações e deploy de forma controlada. |
-| Rate limit com Redis compartilhado | Evita contadores locais divergentes em ambiente serverless. |
-| Sprint 6 continua em andamento | Restam revisões, validações de produção e tarefas abertas de segurança e design. |
+| **Cloudflare R2 via API S3 + abstração `Storage`** (ADR-009) | Permite trocar `S3Storage` por `FakeStorage` nos testes sem dependência de rede e elimina custos de saída (*egress*). |
+| **Imagem cheia + miniatura com limite de `4 MB`** | Reduz consumo de banda no feed e histórico preservando qualidade de visualização e protegendo o armazenamento. |
+| **Entrega oficial em Expo Web (PWA) na Vercel** (ADR-011) | Viabiliza acesso multiplataforma imediato sem lojas de aplicativos e habilita testes E2E estáveis via **Playwright**. |
+| **Neon PostgreSQL 17 + deploy via `scripts/deploy.sh`** (ADR-010, ADR-012) | Mantém segredos fora do GitHub e garante execução controlada de migrações Alembic junto à publicação. |
+| **Rate limit com Redis compartilhado + CSP no PWA** | Impede contadores divergentes em ambiente *serverless* e fortalece a superfície web em produção. |
+| **Exclusão de conta LGPD respeitando sucessão de grupos** | Garante integridade referencial e continuidade dos grupos compartilhados quando um administrador encerra a conta. |
 
 ---
 
-## 6. Pendências e pontos de acompanhamento
+## 5. Apuração das Métricas GQM (Sprint 6 — Fechada)
 
-- [PR #227](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/227) precisa ser revisado e incorporado à `developer`.
-- Smoke test automatizado ainda precisa ser executado regularmente contra o ambiente publicado.
-- [Issue #231](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/issues/231) ainda acompanha o smoke test e os cenários E2E de grupo.
-- [Issue #223](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/issues/223) acompanha o Redis compartilhado em produção.
-- [Issue #224](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/issues/224) acompanha CSP e cabeçalhos no PWA.
-- [Issue #225](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/issues/225) acompanha correções de segurança de baixa gravidade.
-- [Issue #252](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/issues/252) acompanha o redesenho das páginas de hábitos.
-- Validar em produção o fechamento de versão, rotas dinâmicas, fotos, perfil, grupos e testes E2E.
+| Métrica | Meta | Resultado na Sprint 6 | Classificação | Evidência / Base de Cálculo |
+| :--- | :---: | :---: | :---: | :--- |
+| **M1 — Taxa de Conclusão (TCS)** | $\ge 90\%$ | **97,6%** (`41/42`) | **Atendido ✅** | `41` de `42` sub-issues atômicas da S6 concluídas (`25` BE/Infra/QA + `17` FE/QA, excluindo épicos `#165`, `#198`, `#234` e bug `#256`; única aberta: `#225`). Além disso, quitou `#134` e `#141` da S5. |
+| **M2 — Taxa de Reprovação (TRT)** | $\le 20\%$ | **14,6%** (`6/41`) | **Atendido ✅** | `6` ocorrências corretivas auditadas em PRs/QA/deploy: reversão `PR #172`/`#173`, build Vercel (`#213`/`#215`/`#217`), 404 PWA (`#220`/`#250`), loop logout (`#243`), `date picker` web (`#247`) e fotos web (`#256`/`#258`). |
+| **M3 — Débito Técnico (DTA)** | $\le 1$ | **1 item** (`DT-04` residual) | **Atendido ✅** | `DT-05` (`#134`) **quitado** em `24/11`; bug `L1` de `DT-04` **corrigido** em [PR #245](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/245). Resta apenas a refatoração estrutural dos arquivos híbridos de `app/group/` (`DT-04`). |
 
 ---
 
-## 7. Métricas GQM — Atualização parcial
+## 6. Itens Residuais Pós-Entrega (Transparência)
 
-| Métrica | Meta | Status Atual |
-| :--- | :---: | :--- |
-| **M1 — Taxa de Conclusão (TCS)** | $\ge 90\%$ | Fotos, perfil, grupos, estatísticas, segurança e implantação possuem entregas concluídas; a Sprint permanece em andamento por pendências de revisão e produção. |
-| **M2 — Taxa de Reprovação (TRT)** | $\le 20\%$ | Em consolidação ao fim da Sprint. A suíte mobile atualizada e os testes E2E da API devem compor a amostra final. |
-| **M3 — Débito Técnico (DTA)** | $\le 1$ | Em acompanhamento. Permanecem pendências de rede, smoke test, segurança adicional e revisão de testes. |
+- **[Issue #225](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/issues/225) (`[SEC-4]`):** melhorias de segurança de baixa gravidade mantidas no backlog pós-release (única issue aberta no repositório).
+- **[PR #227](https://github.com/FGA0138-MDS-Ajax/2026.2-T02-Shannon/pull/227):** suíte adicional de testes mobile de grupos aguardando revisão/merge final (a funcionalidade e os fluxos E2E de grupo já estão validados em `main`).
+- **`DT-04` (residual):** separação estrita dos arquivos híbridos de `apps/api/app/group/` em `service.py`/`router.py` (sem impacto funcional, com 100% da suíte de grupos verde).
