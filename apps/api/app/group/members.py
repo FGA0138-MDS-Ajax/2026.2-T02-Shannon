@@ -205,6 +205,43 @@ def service_promote_member(
   )
 
 
+def leave_group_no_commit(db: Session, group: Group, member: Member) -> LeaveResult:
+  """Tira o membro do grupo, cuidando de sucessão ou exclusão do grupo.
+
+  Quem chama já travou o grupo com `get_group_for_update`. Faz flush, não commit:
+  serve à rota de saída e à exclusão de conta, que commita tudo de uma vez.
+
+  [Refatoração pós-sprint]: Destino -> app/group/service.py
+  """
+  all_members = repository.list_members(db, group.id)
+  remaining_members = [m for m in all_members if m.user_id != member.user_id]
+
+  # Caso 1: Saiu o último integrante -> apaga o grupo
+  if not remaining_members:
+    repository.remove_member(db, member)
+    repository.delete_group(db, group)
+    return LeaveResult(group_deleted=True, promoted_user_id=None)
+
+  # Caso 2: Membro comum sai, ou admin sai havendo outro admin
+  is_admin = member.role == GroupRole.ADMIN.value
+  admin_count = sum(1 for m in all_members if m.role == GroupRole.ADMIN.value)
+
+  if not is_admin or admin_count > 1:
+    repository.remove_member(db, member)
+    return LeaveResult(group_deleted=False, promoted_user_id=None)
+
+  # Caso 3: Era o único admin e restam outros membros -> promove sucessor
+  successor = choose_successor(all_members, member.user_id)
+  if successor is not None:
+    repository.set_member_role(db, successor, GroupRole.ADMIN)
+
+  repository.remove_member(db, member)
+  return LeaveResult(
+    group_deleted=False,
+    promoted_user_id=successor.user_id if successor else None,
+  )
+
+
 def service_leave_group(db: Session, group_id: UUID, user: User) -> LeaveResult:
   """Processa a saída de um membro, cuidando de sucessão ou exclusão do grupo.
 
@@ -215,36 +252,30 @@ def service_leave_group(db: Session, group_id: UUID, user: User) -> LeaveResult:
   if group is None:
     raise GroupNotFoundError
 
-  all_members = repository.list_members(db, group_id)
-  remaining_members = [m for m in all_members if m.user_id != user.id]
-
-  # Caso 1: Saiu o último integrante -> apaga o grupo
-  if not remaining_members:
-    repository.remove_member(db, member)
-    repository.delete_group(db, group)
-    db.commit()
-    return LeaveResult(group_deleted=True, promoted_user_id=None)
-
-  # Caso 2: Membro comum sai, ou admin sai havendo outro admin
-  is_admin = member.role == GroupRole.ADMIN.value
-  admin_count = sum(1 for m in all_members if m.role == GroupRole.ADMIN.value)
-
-  if not is_admin or admin_count > 1:
-    repository.remove_member(db, member)
-    db.commit()
-    return LeaveResult(group_deleted=False, promoted_user_id=None)
-
-  # Caso 3: Era o único admin e restam outros membros -> promove sucessor
-  successor = choose_successor(all_members, user.id)
-  if successor is not None:
-    repository.set_member_role(db, successor, GroupRole.ADMIN)
-
-  repository.remove_member(db, member)
+  result = leave_group_no_commit(db, group, member)
   db.commit()
-  return LeaveResult(
-    group_deleted=False,
-    promoted_user_id=successor.user_id if successor else None,
-  )
+  return result
+
+
+def leave_all_groups(db: Session, user_id: UUID) -> None:
+  """Tira o usuário de todos os grupos com a regra de saída. Não faz commit.
+
+  Usada na exclusão de conta. Lê só os ids antes de travar, para nenhum vínculo
+  ficar em memória com o papel de antes do lock. Trava os grupos em ordem de id:
+  duas exclusões com grupos em comum esperam na fila em vez de se travarem
+  (deadlock). Grupo apagado ou vínculo removido entre a listagem e o lock já não
+  tem nada a fazer e é pulado.
+
+  [Refatoração pós-sprint]: Destino -> app/group/service.py
+  """
+  for group_id in sorted(repository.list_group_ids_of_user(db, user_id)):
+    group = repository.get_group_for_update(db, group_id)
+    if group is None:
+      continue
+    member = repository.get_member(db, group_id, user_id)
+    if member is None:
+      continue
+    leave_group_no_commit(db, group, member)
 
 
 # --- Endpoints ---
