@@ -35,7 +35,7 @@ test.describe("Criação de hábitos", () => {
     const card = byTestId(page, "habit-card").filter({ hasText: "Correr 5 km" });
     await expect(card).toBeVisible();
     await expect(card).toContainText("Corrida · Privado");
-    await expect(card).toContainText("0/1 hoje");
+    await expect(card).toContainText("0 de 1 hoje");
     await expect(card).toContainText("Todo dia");
 
     await card.click();

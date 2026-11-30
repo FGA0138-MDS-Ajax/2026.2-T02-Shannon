@@ -40,7 +40,7 @@ test.describe("Acompanhamento das metas", () => {
 
     await openTab(page, "Hábitos");
     const card = byTestId(page, "habit-card").filter({ hasText: habit.name });
-    await expect(card).toContainText("1/1 hoje");
+    await expect(card).toContainText("1 de 1 hoje");
     await card.click();
     await expect(goal).toContainText("1 de 1");
     await expect(byTestId(page, "goal-progress-status")).toHaveText(
