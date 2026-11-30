@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { theme } from "@/config/theme";
 import { MONTH_NAMES, toApiDate } from "@/utils/date";
 
-export type CalendarVariant = "dark" | "light";
+export type CalendarVariant = "dark" | "light" | "hero";
 
 export interface CalendarProps {
   year?: number;
@@ -18,7 +18,8 @@ export interface CalendarProps {
 
 const WEEKDAYS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
 
-// O tema escuro é o destaque da aba de check-ins; o claro segue os cards.
+// O tema escuro é um card preto; o claro segue os cards; o `hero` fica direto
+// sobre o cabeçalho escuro (HeroLayout), sem card em volta.
 // Os tons escuros (zinc) só existem aqui, por isso não estão no theme.
 const palettes: Record<
   CalendarVariant,
@@ -44,6 +45,17 @@ const palettes: Record<
     checkInBackground: "#222226",
     checkInBorder: "#3F3F46",
     today: theme.colors.surface,
+  },
+  hero: {
+    background: theme.colors.hero,
+    border: theme.colors.hero,
+    title: theme.colors.onHero,
+    navBackground: theme.colors.heroRaised,
+    weekday: theme.colors.onHeroMuted,
+    day: theme.colors.onHeroMuted,
+    checkInBackground: theme.colors.heroRaised,
+    checkInBorder: theme.colors.heroBorder,
+    today: theme.colors.onHero,
   },
   light: {
     background: theme.colors.surface,
@@ -111,6 +123,7 @@ export default function Calendar({
       style={[
         styles.container,
         { backgroundColor: colors.background, borderColor: colors.border },
+        variant === "hero" && styles.containerHero,
       ]}
       testID="calendar-container"
     >
@@ -249,6 +262,11 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     padding: 16,
+  },
+  // Sobre o cabeçalho escuro não há card: a margem já é a da tela
+  containerHero: {
+    borderWidth: 0,
+    padding: 0,
   },
   header: {
     flexDirection: "row",
