@@ -1,4 +1,3 @@
-import Alert from "@blazejkustra/react-native-alert";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -10,6 +9,7 @@ import { theme } from "@/config/theme";
 import { getErrorMessage, getFieldErrors } from "@/services/api-errors";
 import { setHabitGoal } from "@/services/goals-api";
 import type { GoalInput, GoalPublic, Habit } from "@/services/types/habits";
+import Alert from "@/utils/alert";
 
 function isSameGoal(current: GoalPublic, next: GoalInput): boolean {
   return (

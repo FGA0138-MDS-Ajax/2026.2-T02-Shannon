@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Alert } from "react-native";
 import useSWR, { useSWRConfig } from "swr";
 import {
   type CheckInFieldErrors,
@@ -28,6 +27,7 @@ import type {
   HabitCategory,
   HabitOptionsPage,
 } from "@/services/types/habits";
+import Alert from "@/utils/alert";
 import {
   localPhotoErrorMessage,
   type PreparedPhoto,
