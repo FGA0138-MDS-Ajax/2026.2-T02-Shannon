@@ -20,11 +20,7 @@ from app.auth.schemas import (
 
 def _body_error(message: str) -> dict:
   """Erro de validação do corpo inteiro (`model_validator`)."""
-  return {
-    "detail": [
-      {"loc": ["body"], "msg": f"Value error, {message}", "type": "value_error"}
-    ]
-  }
+  return {"detail": [{"loc": ["body"], "msg": message, "type": "value_error"}]}
 
 
 def _field_error(field: str, message: str, error_type: str) -> dict:
@@ -107,7 +103,7 @@ RESPONSES_UPDATE_ACCOUNT = {
             "summary": "Username com menos de 3 caracteres",
             "value": _field_error(
               "username",
-              "String should have at least 3 characters",
+              "Deve ter pelo menos 3 caracteres.",
               "string_too_short",
             ),
           },
@@ -115,7 +111,7 @@ RESPONSES_UPDATE_ACCOUNT = {
             "summary": "Username com caractere fora de a-z, 0-9, _ e .",
             "value": _field_error(
               "username",
-              "String should match pattern '^[a-z0-9_.]+$'",
+              "Use apenas letras minúsculas, números, ponto e sublinhado.",
               "string_pattern_mismatch",
             ),
           },
@@ -153,7 +149,7 @@ RESPONSES_CHANGE_PASSWORD = {
               "detail": [
                 {
                   "loc": ["body", "new_password"],
-                  "msg": "String should have at least 8 characters",
+                  "msg": "Deve ter pelo menos 8 caracteres.",
                   "type": "string_too_short",
                 }
               ]
@@ -165,10 +161,7 @@ RESPONSES_CHANGE_PASSWORD = {
               "detail": [
                 {
                   "loc": ["body", "new_password"],
-                  "msg": (
-                    "Value error, A senha deve ter no máximo"
-                    f" {PASSWORD_MAX_BYTES} bytes."
-                  ),
+                  "msg": f"A senha deve ter no máximo {PASSWORD_MAX_BYTES} bytes.",
                   "type": "value_error",
                 }
               ]
@@ -194,13 +187,13 @@ RESPONSES_DELETE_ACCOUNT = {
         "examples": {
           "sem_senha": {
             "summary": "Senha atual ausente",
-            "value": _field_error("current_password", "Field required", "missing"),
+            "value": _field_error("current_password", "Campo obrigatório.", "missing"),
           },
           "senha_vazia": {
             "summary": "Senha atual vazia",
             "value": _field_error(
               "current_password",
-              "String should have at least 1 character",
+              "Campo obrigatório.",
               "string_too_short",
             ),
           },

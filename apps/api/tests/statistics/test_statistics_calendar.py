@@ -82,7 +82,7 @@ def test_calendar_rejects_invalid_month(
 
   assert response.status_code == 422
   [error] = response.json()["detail"]
-  assert error["msg"] == "Value error, Informe o mês no formato AAAA-MM."
+  assert error["msg"] == "Informe o mês no formato AAAA-MM."
 
 
 def test_calendar_hides_other_users_public_habit(

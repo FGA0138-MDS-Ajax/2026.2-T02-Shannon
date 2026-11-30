@@ -33,12 +33,49 @@ export function localPhotoErrorMessage(err: unknown): string {
     : "Não foi possível usar esta foto. Escolha outra.";
 }
 
+/**
+ * Abre a câmera no navegador via `<input capture="environment">`.
+ *
+ * No Android (Chrome / Samsung Internet), o `<input type="file" accept="image/*">`
+ * sem `capture` abre apenas o Photo Picker (galeria), sem opção de câmera.
+ */
+function pickWebCameraPhoto(): Promise<PickedPhoto | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.setAttribute("capture", "environment");
+
+    let settled = false;
+    const finish = (photo: PickedPhoto | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(photo);
+    };
+
+    input.addEventListener("change", () => {
+      const file = input.files?.[0];
+      if (!file) {
+        finish(null);
+        return;
+      }
+      finish({ uri: URL.createObjectURL(file), width: 0, height: 0 });
+    });
+    input.addEventListener("cancel", () => finish(null));
+    input.click();
+  });
+}
+
 /** Abre a galeria ou a câmera. `null` quando a pessoa cancela. */
 export async function pickPhoto(
   source: PhotoSource,
 ): Promise<PickedPhoto | null> {
   // No navegador não há permissão a pedir, e esperar por ela pode fazer o
   // navegador bloquear o seletor de arquivos, que precisa abrir logo após o toque
+  if (Platform.OS === "web" && source === "camera") {
+    return pickWebCameraPhoto();
+  }
+
   const permission =
     Platform.OS === "web"
       ? { granted: true }
