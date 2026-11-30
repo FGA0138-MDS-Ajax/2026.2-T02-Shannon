@@ -109,6 +109,7 @@ nav:
       - "Visão de Uso e Organização Lógica": arquitetura/visoes-uso-logica.md
       - "Visão Estrutural e Modelo de Dados": arquitetura/modelo-dados.md
       - "Motor de Metas, Streaks e Estatísticas": arquitetura/motor-metas-estatisticas.md
+      - "Visão de Processo (Sequências)": arquitetura/visao-processo.md
       - "Visão de Implantação e CI/CD": arquitetura/implantacao.md
       - "Decisões de Arquitetura (ADRs)": arquitetura/adrs.md
   - "API (OpenAPI)":
