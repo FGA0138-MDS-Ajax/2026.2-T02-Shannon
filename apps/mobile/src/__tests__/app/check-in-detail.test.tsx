@@ -126,10 +126,10 @@ describe("CheckInDetailScreen photo", () => {
     expect(pickPhoto).toHaveBeenCalledWith("library");
   });
 
-  it("opens the browser picker without asking on the web", async () => {
+  it("asks between gallery and camera on the web too", async () => {
     jest.replaceProperty(Platform, "OS", "web");
     mockUpload.mockResolvedValueOnce(photo);
-    const alertSpy = jest.spyOn(Alert, "alert");
+    pressInAlerts("Tirar foto");
     const screen = await renderScreen(makeCheckIn());
 
     await fireEvent.press(screen.getByText("Adicionar foto"));
@@ -137,8 +137,7 @@ describe("CheckInDetailScreen photo", () => {
     await waitFor(() =>
       expect(mockUpload).toHaveBeenCalledWith("c1", "file:///a.jpg"),
     );
-    expect(pickPhoto).toHaveBeenCalledWith("library");
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(pickPhoto).toHaveBeenCalledWith("camera");
   });
 
   it.each([

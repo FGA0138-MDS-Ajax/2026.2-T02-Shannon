@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 
@@ -24,6 +25,7 @@ from app.rate_limit import (
   warn_about_unsafe_setup,
 )
 from app.statistics.router import statistics_router
+from app.validation import validation_exception_handler
 
 
 @asynccontextmanager
@@ -62,8 +64,9 @@ def cors_options(cfg: Settings) -> dict[str, Any]:
 
 app = FastAPI(lifespan=lifespan, **docs_urls(settings))
 
-# Rate limit (SEC-2a). As respostas dos handlers passam pelo CORS abaixo.
+# Rate limit (SEC-2a) e validação em português. Os handlers passam pelo CORS abaixo.
 app.state.limiter = limiter
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 app.add_exception_handler(AccountRateLimitedError, rate_limit_exceeded_handler)
 warn_about_unsafe_setup(settings)
