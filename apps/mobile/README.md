@@ -1,6 +1,6 @@
 # 📱 Habbit Mobile
 
-Aplicativo móvel do ecossistema **Habbit**, um sistema de gestão de hábitos desenvolvido para auxiliar os usuários a manterem uma rotina saudável e produtiva. O app é construído com **React Native** e **Expo**, utilizando roteamento baseado em arquivos com **Expo Router** e catálogo de componentes com **Storybook**.
+Aplicativo móvel do ecossistema **Habbit**, um sistema de gestão de hábitos desenvolvido para auxiliar os usuários a manterem uma rotina saudável e produtiva. O app é construído com **React Native** e **Expo**, utilizando roteamento baseado em arquivos com **Expo Router**.
 
 ---
 
@@ -10,7 +10,6 @@ Aplicativo móvel do ecossistema **Habbit**, um sistema de gestão de hábitos d
 - **Linguagem:** [TypeScript](https://www.typescriptlang.org/)
 - **UI & Navegação:** [Expo Router](https://docs.expo.dev/router/introduction/) (Typed Routes)
 - **Componentes & Animações:** React Native Reanimated, Gesture Handler, Expo UI
-- **Design System & Catálogo:** [Storybook React Native](https://storybook.js.org/tutorials/intro-to-storybook/react-native/en/get-started/) (On-Device)
 - **Testes:** [Jest](https://jestjs.io/) (`jest-expo`) & [React Native Testing Library](https://callstack.github.io/react-native-testing-library/)
 - **Gerenciador de Pacotes:** [pnpm](https://pnpm.io/) (versão 12.4.0)
 
@@ -64,20 +63,6 @@ pnpm ios
 
 # Navegador Web
 pnpm web
-```
-
----
-
-## 📚 Storybook (Catálogo de Componentes)
-
-O projeto integra o **Storybook On-Device** para visualização e desenvolvimento isolado de componentes visuais:
-
-```bash
-# Inicia o app renderizando a interface do Storybook
-pnpm storybook
-
-# Atualizar lista de histórias (caso adicione novos arquivos *.stories.tsx)
-pnpm storybook:generate
 ```
 
 ---
@@ -144,24 +129,6 @@ Também são enviados `X-Content-Type-Options: nosniff` e `Referrer-Policy: stri
 > [!NOTE]
 > Enquanto o cabeçalho for `Content-Security-Policy-Report-Only`, a política só **avisa** no console do navegador, sem bloquear nada. Depois de validada em produção, a chave passa a ser `Content-Security-Policy`, que bloqueia.
 
-### Por que cada exceção existe
-
-| Item | Motivo |
-|---|---|
-| hash no `script-src` | script de hidratação do Expo Router (`globalThis.__EXPO_ROUTER_HYDRATE__=true;`), igual em todas as páginas |
-| `'unsafe-inline'` no `style-src` | o `react-native-web` injeta `<style>` que muda por página; usar hash é inviável |
-| `blob:` no `connect-src` | o upload da foto lê o arquivo local com `fetch(blob:)` |
-| `data:` no `connect-src` | precaução: o `expo-image-manipulator` pode gerar uma URL `data:` se o navegador não criar o `blob`. É local e não envia nada para fora |
-| `data:` e `blob:` no `img-src` | prévia da foto e o manipulator abrindo a imagem local |
-| host do R2 no `img-src` | fotos dos check-ins, servidas por URL assinada do Cloudflare R2. Só o host da conta do Habbit, sem liberar outras contas |
-| `form-action 'self'` | essa diretiva não herda do `default-src` |
-
-### Quando atualizar a política
-
-- **A URL da API mudou** (`EXPO_PUBLIC_API_URL`): atualizar o `connect-src`.
-- **O bucket ou a conta do R2 mudou:** atualizar o host no `img-src`. Usar **só o host**; as chaves do R2 nunca entram no `vercel.json`.
-- **O CI acusou hash novo** (por exemplo, depois de atualizar o Expo): conferir o conteúdo do script que o erro mostra e, se for o script de hidratação do Expo Router, trocar o hash no `script-src`.
-
 ### Verificador de hash
 
 O CI (`Mobile Tests`) gera o export web e roda [`scripts/check-csp.mjs`](scripts/check-csp.mjs), que confere se todo `<script>` inline das páginas tem o hash liberado na CSP. Para rodar localmente:
@@ -181,11 +148,9 @@ apps/mobile/
 ├── assets/             # Imagens, splash screen e ícones da aplicação
 ├── src/
 │   ├── app/            # Rotas e telas da aplicação (Expo Router)
-│   │   ├── _layout.tsx # Layout raiz e alternador de entrada (App / Storybook)
+│   │   ├── _layout.tsx # Layout raiz e alternador de entrada (App)
 │   │   ├── index.tsx   # Tela inicial da aplicação
-│   │   └── index.stories.tsx # História do Storybook para a tela inicial
 │   └── __tests__/      # Testes automatizados com React Native Testing Library
-├── .storybook/         # Configuração do Storybook on-device
 ├── app.json            # Configurações do app Expo (ícones, schemes, plugins)
 ├── metro.config.js     # Configuração do empacotador Metro
 ├── package.json        # Dependências e scripts do projeto mobile
@@ -196,6 +161,6 @@ apps/mobile/
 
 ## 💡 Dicas e Convenções
 
-- **Adição de dependências:** Sempre dê preferência ao comando `npx expo install <pacote>` para garantir que a versão instalada seja compatível com a versão do Expo SDK em uso.
+- **Adição de dependências:** Sempre dê preferência ao comando `pnpm expo install <pacote>` para garantir que a versão instalada seja compatível com a versão do Expo SDK em uso.
 - **Estrutura de rotas:** Mantenha apenas arquivos de rotas/telas em `src/app/`. Componentes reutilizáveis, hooks e utilitários devem residir em pastas dedicadas fora da árvore de rotas.
 

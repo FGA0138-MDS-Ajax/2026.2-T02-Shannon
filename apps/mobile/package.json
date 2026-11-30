@@ -42,9 +42,6 @@
     "@react-native-async-storage/async-storage": "^2.2.0",
     "@react-native-community/datetimepicker": "9.2.1",
     "@react-native-community/slider": "5.2.1",
-    "@storybook/addon-ondevice-actions": "^10.6.0",
-    "@storybook/addon-ondevice-controls": "^10.6.0",
-    "@storybook/react-native": "^10.6.0",
     "@testing-library/react-native": "^14.0.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
@@ -61,9 +58,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "test:e2e": "playwright test",
-    "storybook": "EXPO_PUBLIC_STORYBOOK_ENABLED=true expo start",
-    "storybook:generate": "sb-rn-get-stories --config-path .storybook"
+    "test:e2e": "playwright test"
   },
   "jest": {
     "preset": "jest-expo",
