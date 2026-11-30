@@ -65,6 +65,12 @@ def delete_check_in(db: Session, check_in: CheckIn) -> None:
   db.flush()
 
 
+def list_check_in_ids_by_user(db: Session, user_id: UUID) -> list[UUID]:
+  """Ids de todos os check-ins do usuário, numa consulta só. Não faz commit."""
+  statement = select(col(CheckIn.id)).where(col(CheckIn.user_id) == user_id)
+  return list(db.exec(statement).all())
+
+
 def list_check_ins_by_habit(db: Session, habit_id: UUID) -> list[CheckIn]:
   """Lista os check-ins ligados ao hábito, do mais recente ao mais antigo.
 

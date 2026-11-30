@@ -14,6 +14,7 @@ from app.auth.exceptions import (
 )
 from app.auth.models import User
 from app.auth.schemas import (
+  AccountDelete,
   PasswordChange,
   SignupRequest,
   SignupResponse,
@@ -25,7 +26,12 @@ from app.auth.security import hash_password
 from app.auth.session import repository as session_repository
 from app.auth.session.service import start_session
 from app.auth.tokens import TokenExpiredError, TokenInvalidError
+from app.checkins import repository as checkins_repository
 from app.config import settings
+from app.group.members import leave_all_groups
+from app.photos.cleanup import delete_objects_safely
+from app.photos.repository import list_photo_keys
+from app.storage.dependencies import get_storage
 
 
 def _ensure_available(db: Session, username: str | None, email: str | None) -> None:
@@ -214,3 +220,31 @@ def update_account(db: Session, user: User, data: UserUpdate) -> User:
 
   db.refresh(user)
   return user
+
+
+def delete_account(db: Session, user: User, data: AccountDelete) -> None:
+  """Apaga a conta e todos os dados só do usuário (LGPD).
+
+  Levanta `WrongCurrentPasswordError` se a senha não conferir; nesse caso nada
+  muda, nem nos grupos. Em cada grupo vale a regra de "Sair do grupo": o último
+  integrante apaga o grupo e o admin único passa o papel ao membro mais antigo.
+  Sessões, hábitos, metas, check-ins e fotos saem em cascata no banco. Tudo sai
+  num commit só. Os objetos das fotos no bucket só são apagados depois do commit;
+  se o bucket falhar, a conta continua apagada e as sobras ficam para o varredor.
+  """
+  if not security.verify_password(data.current_password, user.password_hash):
+    raise WrongCurrentPasswordError
+
+  # Antes de apagar: a cascata leva as linhas das fotos junto com os check-ins.
+  check_in_ids = checkins_repository.list_check_in_ids_by_user(db, user.id)
+  photo_keys = list_photo_keys(db, check_in_ids)
+
+  try:
+    leave_all_groups(db, user.id)
+    db.delete(user)
+    db.commit()
+  except Exception:
+    db.rollback()
+    raise
+
+  delete_objects_safely(get_storage(), photo_keys)

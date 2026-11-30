@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response, status
 
 from app.auth import service
 from app.auth.dependencies import get_current_user
@@ -13,9 +13,16 @@ from app.auth.exceptions import (
   WrongCurrentPasswordError,
 )
 from app.auth.models import User
-from app.auth.schemas import PasswordChange, TokenResponse, UserPublic, UserUpdate
+from app.auth.schemas import (
+  AccountDelete,
+  PasswordChange,
+  TokenResponse,
+  UserPublic,
+  UserUpdate,
+)
 from app.auth.session.responses import (
   RESPONSES_CHANGE_PASSWORD,
+  RESPONSES_DELETE_ACCOUNT,
   RESPONSES_UPDATE_ACCOUNT,
 )
 from app.database import SessionDep
@@ -110,3 +117,38 @@ def change_password(
     raise HTTPException(
       status.HTTP_400_BAD_REQUEST, MSG_WRONG_CURRENT_PASSWORD
     ) from None
+
+
+@session_router.delete(
+  "/me",
+  status_code=status.HTTP_204_NO_CONTENT,
+  summary="Excluir conta",
+  description=(
+    "Apaga **definitivamente** a conta do usuário logado e todos os dados só"
+    " dele (LGPD): hábitos pessoais, metas, check-ins, fotos e sessões. Exige a"
+    " senha atual no corpo. Em cada grupo vale a regra de **Sair do grupo**: se"
+    " for o último integrante, o grupo é apagado com os hábitos dele; se for o"
+    " único admin, o integrante mais antigo vira admin. Os dados das outras"
+    " pessoas ficam, e os check-ins do usuário somem do feed, do ranking e das"
+    " estatísticas dos grupos. **Todos os tokens deixam de valer** e o app deve"
+    " apagar os que guardou. Username e e-mail ficam livres para outra conta."
+    " Senha atual errada responde 400, e não 401, para o app não confundir com"
+    " problema de token. O limite de tentativas é o mesmo da troca de senha."
+  ),
+  responses=RESPONSES_DELETE_ACCOUNT,
+)
+@limiter.limit(limit_from("RATE_LIMIT_PASSWORD"), key_func=user_key)
+def delete_me(
+  request: Request,
+  data: AccountDelete,
+  db: SessionDep,
+  current_user: Annotated[User, Depends(get_current_user)],
+) -> Response:
+  """Apaga a conta e os dados do usuário. Responde 204, sem corpo."""
+  try:
+    service.delete_account(db, current_user, data)
+  except WrongCurrentPasswordError:
+    raise HTTPException(
+      status.HTTP_400_BAD_REQUEST, MSG_WRONG_CURRENT_PASSWORD
+    ) from None
+  return Response(status_code=status.HTTP_204_NO_CONTENT)
