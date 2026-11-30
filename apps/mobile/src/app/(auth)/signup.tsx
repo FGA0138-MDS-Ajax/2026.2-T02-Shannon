@@ -3,7 +3,7 @@ import { useState } from "react";
 import AuthLayout from "@/components/auth-layout";
 import Input from "@/components/input";
 import { useSession } from "@/hooks/useSession";
-import { getSingleErrorMessage } from "@/services/api-errors";
+import { getFormErrors } from "@/services/api-errors";
 
 export default function SignupScreen() {
   const { signUp } = useSession();
@@ -14,9 +14,19 @@ export default function SignupScreen() {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!(field in prev)) return prev;
+      const { [field]: _, ...rest } = prev;
+      return rest;
+    });
+  };
 
   const handleSubmit = async () => {
     setErrorMessage(null);
+    setFieldErrors({});
 
     const trimmedName = name.trim();
     const trimmedUsername = username.trim().toLowerCase();
@@ -32,7 +42,9 @@ export default function SignupScreen() {
       });
       router.replace("/(app)/(tabs)");
     } catch (err: unknown) {
-      setErrorMessage(getSingleErrorMessage(err));
+      const { fieldErrors: nextFieldErrors, formError } = getFormErrors(err);
+      setFieldErrors(nextFieldErrors);
+      setErrorMessage(formError);
     } finally {
       setSubmitting(false);
     }
@@ -58,7 +70,11 @@ export default function SignupScreen() {
         icon="user"
         placeholder="Seu Nome"
         value={name}
-        onChangeText={setName}
+        onChangeText={(value) => {
+          setName(value);
+          clearFieldError("name");
+        }}
+        error={fieldErrors.name}
         autoCapitalize="words"
         returnKeyType="next"
       />
@@ -68,7 +84,11 @@ export default function SignupScreen() {
         icon="at-sign"
         placeholder="ex: pedro_silva"
         value={username}
-        onChangeText={setUsername}
+        onChangeText={(value) => {
+          setUsername(value);
+          clearFieldError("username");
+        }}
+        error={fieldErrors.username}
         autoCapitalize="none"
         returnKeyType="next"
       />
@@ -78,7 +98,11 @@ export default function SignupScreen() {
         icon="mail"
         placeholder="seu@email.com"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(value) => {
+          setEmail(value);
+          clearFieldError("email");
+        }}
+        error={fieldErrors.email}
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
@@ -90,7 +114,11 @@ export default function SignupScreen() {
         icon="lock"
         placeholder="Mínimo de 8 caracteres"
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(value) => {
+          setPassword(value);
+          clearFieldError("password");
+        }}
+        error={fieldErrors.password}
         secureTextEntry
         autoComplete="new-password"
         returnKeyType="done"
