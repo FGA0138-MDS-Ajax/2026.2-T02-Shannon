@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { useState, useTransition } from "react";
+import { Platform } from "react-native";
 import { useSWRConfig } from "swr";
 import { ApiError } from "@/services/api";
 import { getErrorMessage } from "@/services/api-errors";
@@ -19,6 +20,12 @@ import {
 
 /** Pergunta de onde vem a foto: galeria ou câmera. */
 export function askPhotoSource(onChoose: (source: PhotoSource) => void) {
+  // No navegador as duas abrem o mesmo seletor de arquivos (no celular ele
+  // já oferece a câmera), então não há o que perguntar
+  if (Platform.OS === "web") {
+    onChoose("library");
+    return;
+  }
   Alert.alert("Foto do check-in", undefined, [
     { text: "Escolher da galeria", onPress: () => onChoose("library") },
     { text: "Tirar foto", onPress: () => onChoose("camera") },

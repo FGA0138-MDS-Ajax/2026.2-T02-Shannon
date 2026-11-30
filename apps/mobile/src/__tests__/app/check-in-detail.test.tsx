@@ -1,5 +1,5 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import { Alert, type AlertButton } from "react-native";
+import { Alert, type AlertButton, Platform } from "react-native";
 import { SWRConfig } from "swr";
 import CheckInDetailScreen from "@/app/(app)/check-ins/[id]";
 import { ApiError, request } from "@/services/api";
@@ -124,6 +124,21 @@ describe("CheckInDetailScreen photo", () => {
       expect(mockUpload).toHaveBeenCalledWith("c1", "file:///a.jpg"),
     );
     expect(pickPhoto).toHaveBeenCalledWith("library");
+  });
+
+  it("opens the browser picker without asking on the web", async () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    mockUpload.mockResolvedValueOnce(photo);
+    const alertSpy = jest.spyOn(Alert, "alert");
+    const screen = await renderScreen(makeCheckIn());
+
+    await fireEvent.press(screen.getByText("Adicionar foto"));
+
+    await waitFor(() =>
+      expect(mockUpload).toHaveBeenCalledWith("c1", "file:///a.jpg"),
+    );
+    expect(pickPhoto).toHaveBeenCalledWith("library");
+    expect(alertSpy).not.toHaveBeenCalled();
   });
 
   it.each([
