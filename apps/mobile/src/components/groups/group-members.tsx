@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button from "@/components/button";
 import { Avatar, Badge, Card } from "@/components/ui";
 import { groupRoleLabels } from "@/config/group-labels";
@@ -12,6 +12,7 @@ import {
   type GroupDetail,
   type GroupMember,
 } from "@/services/types/groups";
+import Alert from "@/utils/alert";
 import { formatDate } from "@/utils/date";
 import AddMemberForm from "./add-member-form";
 

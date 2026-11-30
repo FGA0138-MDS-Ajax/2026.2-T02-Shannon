@@ -6,7 +6,7 @@
       "@/*": ["./src/*"],
       "@/assets/*": ["./assets/*"]
     },
-    "types": ["jest"]
+    "types": ["jest", "node"]
   },
   "include": [
     "**/*.ts",

@@ -1,5 +1,9 @@
+import { Lucide } from "@react-native-vector-icons/lucide";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { habitCategoryLabels } from "@/config/habit-categories";
+import {
+  habitCategoryIcons,
+  habitCategoryLabels,
+} from "@/config/habit-categories";
 import { theme } from "@/config/theme";
 import type { HabitCategory } from "@/services/types/habits";
 
@@ -38,6 +42,14 @@ export default function CategoryPicker({
                 !!error && !isSelected && styles.optionError,
               ]}
             >
+              {/* O mesmo ícone da categoria no check-in e nos cards */}
+              <Lucide
+                name={habitCategoryIcons[category]}
+                size={14}
+                color={
+                  isSelected ? theme.colors.surface : theme.colors.primaryDark
+                }
+              />
               <Text
                 style={[styles.optionText, isSelected && styles.textSelected]}
               >
@@ -69,6 +81,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   option: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.inputBorder,

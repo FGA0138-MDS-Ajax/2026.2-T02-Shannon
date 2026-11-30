@@ -55,12 +55,4 @@ function RootLayout() {
   );
 }
 
-let AppEntryPoint = RootLayout;
-
-if (process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === "true") {
-  const StorybookUI = require("../../.storybook").default;
-  SplashScreen.hideAsync().catch(() => {});
-  AppEntryPoint = StorybookUI;
-}
-
-export default AppEntryPoint;
+export default RootLayout;

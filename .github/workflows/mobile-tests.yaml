@@ -39,3 +39,9 @@ jobs:
 
       - name: Run tests
         run: pnpm test
+
+      - name: Export web
+        run: npx expo export -p web
+
+      - name: Check CSP hashes
+        run: node scripts/check-csp.mjs

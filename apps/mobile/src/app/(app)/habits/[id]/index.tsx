@@ -1,14 +1,14 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { ScrollView, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import useSWR, { useSWRConfig } from "swr";
 import Button from "@/components/button";
 import HabitActions from "@/components/habit-detail/habit-actions";
 import HabitCalendarSection from "@/components/habit-detail/habit-calendar-section";
 import HabitCheckInsSection from "@/components/habit-detail/habit-check-ins-section";
 import HabitGoalSection from "@/components/habit-detail/habit-goal-section";
+import HabitHero from "@/components/habit-detail/habit-hero";
 import HabitStatsSection from "@/components/habit-detail/habit-stats-section";
-import HabitSummary from "@/components/habit-detail/habit-summary";
-import { BackButton, QueryState, Screen } from "@/components/ui";
+import { HeroLayout, HeroTopBar, QueryState } from "@/components/ui";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useRefreshOnFocus } from "@/hooks/useRefreshOnFocus";
 import { useSession } from "@/hooks/useSession";
@@ -40,27 +40,7 @@ export default function HabitDetailScreen() {
     const isAuthor = habit.author_user_id === user?.id;
 
     return (
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
-      >
-        <HabitSummary habit={habit}>
-          {/* Hábito de grupo só é gerenciado pela tela do grupo */}
-          {habit.group && (
-            <Button
-              testID="open-group-habit"
-              variant="outline"
-              width="full"
-              style={styles.groupButton}
-              onPress={() =>
-                router.push(`/groups/${habit.group?.id}/habits/${habit.id}`)
-              }
-            >
-              Ver no grupo
-            </Button>
-          )}
-        </HabitSummary>
-
+      <>
         <HabitGoalSection
           habit={habit}
           canChangeGoal={isAuthor && !isFinished}
@@ -77,13 +57,37 @@ export default function HabitDetailScreen() {
         <HabitCheckInsSection habitId={habit.id} />
 
         {isAuthor && <HabitActions habit={habit} onFinished={handleFinished} />}
-      </ScrollView>
+      </>
     );
   };
 
   return (
-    <Screen>
-      <BackButton />
+    <HeroLayout
+      testID="habit-detail-screen"
+      bottomInset
+      // Voltar e o nome do hábito presos no topo, como na tela do grupo
+      header={<HeroTopBar title={habit?.name} />}
+      hero={
+        habit && (
+          <HabitHero habit={habit}>
+            {/* Hábito de grupo só é gerenciado pela tela do grupo */}
+            {habit.group && (
+              <Button
+                testID="open-group-habit"
+                variant="outline"
+                width="full"
+                style={styles.groupButton}
+                onPress={() =>
+                  router.push(`/groups/${habit.group?.id}/habits/${habit.id}`)
+                }
+              >
+                Ver no grupo
+              </Button>
+            )}
+          </HabitHero>
+        )
+      }
+    >
       <QueryState
         data={habit}
         error={error}
@@ -93,15 +97,12 @@ export default function HabitDetailScreen() {
       >
         {renderContent}
       </QueryState>
-    </Screen>
+    </HeroLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: {
-    paddingBottom: 32,
-  },
   groupButton: {
-    marginTop: 16,
+    marginTop: 8,
   },
 });

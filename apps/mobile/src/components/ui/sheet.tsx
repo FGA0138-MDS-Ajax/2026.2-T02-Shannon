@@ -131,8 +131,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  // Presa ao pé da tela: o fundo da folha vai até embaixo da barra de gestos.
-  // Em telas largas fica centralizada, sem esticar de ponta a ponta.
   positioner: {
     position: "absolute",
     left: 0,

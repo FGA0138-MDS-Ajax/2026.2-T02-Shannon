@@ -179,3 +179,33 @@ RESPONSES_CHANGE_PASSWORD = {
     },
   },
 }
+
+
+RESPONSES_DELETE_ACCOUNT = {
+  status.HTTP_204_NO_CONTENT: {
+    "description": "Conta apagada, sem corpo. O app deve apagar os tokens guardados.",
+  },
+  status.HTTP_400_BAD_REQUEST: _RESPONSE_400_WRONG_PASSWORD,
+  status.HTTP_401_UNAUTHORIZED: _RESPONSE_401,
+  status.HTTP_422_UNPROCESSABLE_CONTENT: {
+    "description": "Dados inválidos. Nada foi alterado.",
+    "content": {
+      "application/json": {
+        "examples": {
+          "sem_senha": {
+            "summary": "Senha atual ausente",
+            "value": _field_error("current_password", "Field required", "missing"),
+          },
+          "senha_vazia": {
+            "summary": "Senha atual vazia",
+            "value": _field_error(
+              "current_password",
+              "String should have at least 1 character",
+              "string_too_short",
+            ),
+          },
+        }
+      }
+    },
+  },
+}

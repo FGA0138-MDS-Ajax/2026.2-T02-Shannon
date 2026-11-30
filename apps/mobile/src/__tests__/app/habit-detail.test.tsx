@@ -151,6 +151,11 @@ describe("HabitDetailScreen", () => {
     expect(mockRequest).not.toHaveBeenCalledWith(
       "/goals/habits/habit-1/progress",
     );
+    // Sem meta o calendário não existe (404); a seção da meta já convida
+    expect(screen.queryByText("Calendário")).toBeNull();
+    expect(mockRequest).not.toHaveBeenCalledWith(
+      expect.stringContaining("/user/statistics/habits/habit-1/calendar"),
+    );
   });
 
   it("shows a loading indicator while the habit is being fetched", async () => {
@@ -222,7 +227,9 @@ describe("HabitDetailScreen", () => {
     const screen = await renderScreen();
 
     await screen.findByText("Ver no grupo");
+    // Hábito de grupo: estatísticas e calendário escondidos (a API responde 403)
     expect(screen.queryByText("Estatísticas")).toBeNull();
+    expect(screen.queryByText("Calendário")).toBeNull();
     expect(mockRequest).not.toHaveBeenCalledWith(
       expect.stringContaining("/user/statistics/habits/"),
     );

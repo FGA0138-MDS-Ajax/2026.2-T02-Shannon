@@ -3,6 +3,7 @@ import { Alert, type AlertButton } from "react-native";
 import UserScreen from "@/app/(app)/(tabs)/user";
 import { useProfile } from "@/hooks/useProfile";
 import { useSession } from "@/hooks/useSession";
+import { deleteAccount } from "@/services/account-api";
 import type { UserProfile } from "@/services/types/statistics";
 
 jest.mock("expo-router", () => ({
@@ -18,6 +19,12 @@ jest.mock("@/hooks/useProfile", () => ({
   useProfile: jest.fn(),
 }));
 
+jest.mock("@/services/account-api", () => ({
+  ...jest.requireActual("@/services/account-api"),
+  deleteAccount: jest.fn(),
+}));
+
+const mockDeleteAccount = jest.mocked(deleteAccount);
 const mockUseSession = useSession as jest.MockedFunction<typeof useSession>;
 const mockUseProfile = useProfile as jest.MockedFunction<typeof useProfile>;
 
@@ -191,6 +198,23 @@ describe("UserScreen", () => {
     await fireEvent.press(screen.getByTestId("logout-button"));
 
     expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  it("signs out right after the account is deleted", async () => {
+    mockProfile("success", profile);
+    mockDeleteAccount.mockResolvedValueOnce(undefined);
+
+    const screen = await render(<UserScreen />);
+    await fireEvent.press(screen.getByTestId("delete-account-button"));
+    await fireEvent.changeText(
+      screen.getByTestId("delete-account-password"),
+      "senha",
+    );
+    await fireEvent.press(screen.getByTestId("form-submit"));
+
+    await waitFor(() => {
+      expect(mockSignOut).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("shows only a loading indicator while there is no user", async () => {

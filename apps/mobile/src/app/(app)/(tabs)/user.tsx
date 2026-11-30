@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import {
   AccountActions,
   ChangePasswordSheet,
+  DeleteAccountSheet,
   EditAccountSheet,
   ProfileHero,
   ProfileSummary,
@@ -32,7 +33,7 @@ const PASSWORD_UPDATED: SavedNotice = {
   text: "Use a nova senha para entrar nos outros aparelhos.",
 };
 
-type OpenSheet = "account" | "password" | null;
+type OpenSheet = "account" | "password" | "delete" | null;
 
 export default function UserScreen() {
   const { user, signOut } = useSession();
@@ -107,6 +108,7 @@ export default function UserScreen() {
         onEditAccount={() => setOpenSheet("account")}
         onChangePassword={() => setOpenSheet("password")}
         onSignOut={handleSignOut}
+        onDeleteAccount={() => setOpenSheet("delete")}
         signingOut={signingOut}
       />
 
@@ -120,6 +122,12 @@ export default function UserScreen() {
         visible={openSheet === "password"}
         onClose={closeSheet}
         onSaved={handlePasswordSaved}
+      />
+      {/* A conta já não existe: os tokens valem 401, então sai na hora */}
+      <DeleteAccountSheet
+        visible={openSheet === "delete"}
+        onClose={closeSheet}
+        onDeleted={signOut}
       />
     </HeroLayout>
   );

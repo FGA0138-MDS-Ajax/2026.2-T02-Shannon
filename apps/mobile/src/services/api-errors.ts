@@ -11,6 +11,8 @@ const STATUS_MESSAGES: Record<number, string> = {
   409: "Esta ação não pode ser feita agora.",
   // A Vercel corta o envio acima de 4,5 MB sem o JSON da API
   413: "A foto deve ter no máximo 4 MB.",
+  // Foto em formato que a API não aceita (o app converte para JPEG antes)
+  415: "Formato não suportado. Envie uma imagem JPEG ou PNG.",
   422: "Confira os campos destacados.",
   429: "Muitas tentativas. Aguarde um pouco e tente de novo.",
 };

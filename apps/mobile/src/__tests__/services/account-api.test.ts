@@ -1,4 +1,8 @@
-import { changePassword, updateAccount } from "@/services/account-api";
+import {
+  changePassword,
+  deleteAccount,
+  updateAccount,
+} from "@/services/account-api";
 import { API_URL, ApiError, setAuthHandlers } from "@/services/api";
 import { getTokens, saveTokens } from "@/services/token-storage";
 
@@ -143,5 +147,51 @@ describe("changePassword", () => {
     expect(await getTokens()).toMatchObject({ refreshToken: "old-refresh" });
     expect(handlers.onTokensRefreshed).not.toHaveBeenCalled();
     expect(handlers.onAuthFailure).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteAccount", () => {
+  it("sends the password exactly as typed, spaces included", async () => {
+    mockFetch.mockResolvedValue(makeResponse(null, 204));
+
+    await expect(
+      deleteAccount({ current_password: " senha atual " }),
+    ).resolves.toBeUndefined();
+
+    expect(lastCall()).toEqual({
+      url: "/auth/session/me",
+      method: "DELETE",
+      body: { current_password: " senha atual " },
+    });
+  });
+
+  it("keeps the session on a wrong password (400)", async () => {
+    mockFetch.mockResolvedValue(
+      makeResponse({ detail: "Senha atual incorreta." }, 400),
+    );
+
+    await expect(
+      deleteAccount({ current_password: "errada" }),
+    ).rejects.toMatchObject({ status: 400, message: "Senha atual incorreta." });
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(handlers.onAuthFailure).not.toHaveBeenCalled();
+    expect(await getTokens()).toMatchObject({ refreshToken: "old-refresh" });
+  });
+
+  it("surfaces too many attempts as a 429 ApiError", async () => {
+    mockFetch.mockResolvedValue(
+      makeResponse(
+        { detail: "Muitas tentativas. Tente novamente em 899 segundos." },
+        429,
+      ),
+    );
+
+    const error = await deleteAccount({ current_password: "x" }).catch(
+      (e) => e,
+    );
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(429);
   });
 });

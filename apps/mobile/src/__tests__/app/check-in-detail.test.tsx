@@ -1,5 +1,5 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import { Alert, type AlertButton } from "react-native";
+import { Alert, type AlertButton, Platform } from "react-native";
 import { SWRConfig } from "swr";
 import CheckInDetailScreen from "@/app/(app)/check-ins/[id]";
 import { ApiError, request } from "@/services/api";
@@ -126,6 +126,21 @@ describe("CheckInDetailScreen photo", () => {
     expect(pickPhoto).toHaveBeenCalledWith("library");
   });
 
+  it("opens the browser picker without asking on the web", async () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    mockUpload.mockResolvedValueOnce(photo);
+    const alertSpy = jest.spyOn(Alert, "alert");
+    const screen = await renderScreen(makeCheckIn());
+
+    await fireEvent.press(screen.getByText("Adicionar foto"));
+
+    await waitFor(() =>
+      expect(mockUpload).toHaveBeenCalledWith("c1", "file:///a.jpg"),
+    );
+    expect(pickPhoto).toHaveBeenCalledWith("library");
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["from another person", { user_id: "user-2" }],
     ["from another day", { created_at: "2026-01-10T12:00:00Z" }],
@@ -193,5 +208,49 @@ describe("CheckInDetailScreen photo", () => {
     await fireEvent.press(screen.getByText("Remover foto"));
 
     await waitFor(() => expect(removeCheckInPhoto).toHaveBeenCalledWith("c1"));
+  });
+
+  it.each([
+    [400, "Arquivo de imagem inválido.", "Arquivo de imagem inválido."],
+    [413, "A foto deve ter no máximo 4 MB.", "A foto deve ter no máximo 4 MB."],
+    [415, "Formato não suportado. Envie uma imagem JPEG ou PNG.", undefined],
+  ])(
+    "shows the right message for a photo %i",
+    async (status, expected, detail) => {
+      mockUpload.mockRejectedValueOnce(
+        new ApiError("photo error", status, detail ? { detail } : undefined),
+      );
+      pressInAlerts("Escolher da galeria");
+      const screen = await renderScreen(makeCheckIn());
+
+      await fireEvent.press(screen.getByText("Adicionar foto"));
+
+      await waitFor(() =>
+        expect(Alert.alert).toHaveBeenLastCalledWith(
+          "Não foi possível salvar a foto",
+          expected,
+        ),
+      );
+    },
+  );
+
+  it("hides the controls for a non-author (403)", async () => {
+    mockUpload.mockRejectedValueOnce(
+      new ApiError("Forbidden", 403, {
+        detail: "Você não pode alterar esta foto.",
+      }),
+    );
+    pressInAlerts("Escolher da galeria");
+    const screen = await renderScreen(makeCheckIn());
+
+    await fireEvent.press(screen.getByText("Adicionar foto"));
+
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenLastCalledWith(
+        "Não foi possível salvar a foto",
+        "Você não pode alterar esta foto.",
+      ),
+    );
+    expect(screen.queryByText("Adicionar foto")).toBeNull();
   });
 });

@@ -5,14 +5,16 @@ export interface AccountActionsProps {
   onEditAccount: () => void;
   onChangePassword: () => void;
   onSignOut: () => void;
+  onDeleteAccount: () => void;
   signingOut?: boolean;
 }
 
-/** "Sua conta": editar conta, trocar senha e sair. */
+/** "Sua conta": editar conta, trocar senha, sair e excluir a conta. */
 export function AccountActions({
   onEditAccount,
   onChangePassword,
   onSignOut,
+  onDeleteAccount,
   signingOut = false,
 }: AccountActionsProps) {
   return (
@@ -40,6 +42,15 @@ export function AccountActions({
           destructive
           disabled={signingOut}
           onPress={onSignOut}
+        />
+        <ActionRow
+          testID="delete-account-button"
+          icon="trash-2"
+          title="Excluir conta"
+          description="Apagar a conta e todos os seus dados"
+          destructive
+          disabled={signingOut}
+          onPress={onDeleteAccount}
         />
       </View>
     </Section>

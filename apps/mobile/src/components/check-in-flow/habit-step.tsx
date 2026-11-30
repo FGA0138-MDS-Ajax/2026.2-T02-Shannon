@@ -109,6 +109,7 @@ function HabitOptionRow({
       testID={`habit-${habit.id}`}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: isSelected }}
+      aria-checked={isSelected}
       onPress={onPress}
       style={[
         styles.option,

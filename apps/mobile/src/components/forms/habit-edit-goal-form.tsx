@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Button from "@/components/button";
 import { FormScroll } from "@/components/forms/form-scroll";
 import GoalPicker from "@/components/goal-picker";
@@ -9,6 +9,7 @@ import { theme } from "@/config/theme";
 import { getErrorMessage, getFieldErrors } from "@/services/api-errors";
 import { setHabitGoal } from "@/services/goals-api";
 import type { GoalInput, GoalPublic, Habit } from "@/services/types/habits";
+import Alert from "@/utils/alert";
 
 function isSameGoal(current: GoalPublic, next: GoalInput): boolean {
   return (

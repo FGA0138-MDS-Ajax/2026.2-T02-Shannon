@@ -1,4 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
+import { Platform } from "react-native";
 import {
   canEditPhoto,
   localPhotoErrorMessage,
@@ -76,6 +77,20 @@ describe("pickPhoto", () => {
     });
 
     await expect(pickPhoto("camera")).resolves.toBeNull();
+  });
+
+  it("opens the browser picker right away, without asking permission", async () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    picker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "blob:http://site/1", width: 800, height: 600 }],
+    } as ImagePicker.ImagePickerResult);
+
+    await expect(pickPhoto("library")).resolves.toMatchObject({
+      uri: "blob:http://site/1",
+    });
+    expect(picker.requestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
+    jest.restoreAllMocks();
   });
 
   it("explains how to allow the camera when permission is denied", async () => {
